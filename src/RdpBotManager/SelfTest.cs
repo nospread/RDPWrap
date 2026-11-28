@@ -1,0 +1,123 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using RdpBotManager.Core;
+using RdpBotManager.Models;
+
+namespace RdpBotManager;
+
+/// <summary>
+/// Headless environment check: dotnet RdpBotManager.dll --selftest.
+/// Does not require administrator rights (only read checks and DPAPI).
+/// </summary>
+internal static class SelfTest
+{
+    [DllImport("kernel32.dll")]
+    private static extern bool AttachConsole(int processId);
+
+    public static int Run()
+    {
+        AttachConsole(-1);
+        try { Console.OutputEncoding = Encoding.UTF8; } catch { }
+        var output = new StringBuilder();
+        var failures = 0;
+
+        void Log(string text)
+        {
+            Console.WriteLine(text);
+            output.AppendLine(text);
+        }
+
+        void Check(string name, Func<bool> test)
+        {
+            try
+            {
+                var ok = test();
+                Log($"[{(ok ? "OK" : "FAIL")}] {name}");
+                if (!ok) failures++;
+            }
+            catch (Exception ex)
+            {
+                Log($"[FAIL] {name}: {ex.Message}");
+                failures++;
+            }
+        }
+
+        try
+        {
+            Log("RDP Bot Manager self-test");
+            Log($"Root: {AppPaths.Root}");
+            Log($"Admin: {Elevation.IsAdmin}");
+            Log($"OS: {Environment.OSVersion.VersionString}");
+
+            AppPaths.EnsureCreated();
+            Check("directories created", () =>
+                Directory.Exists(AppPaths.Profiles) &&
+                Directory.Exists(AppPaths.Logs) &&
+                Directory.Exists(AppPaths.Backup));
+
+            var store = new ConfigStore();
+            store.Load();
+            Check("config.json loads", () => store.Config != null);
+
+            var encrypted = store.Protect("SelfTest!Pa55");
+            Check("DPAPI: encrypt/decrypt", () => store.Unprotect(encrypted) == "SelfTest!Pa55");
+
+            var settings = new AppSettings();
+            var profile = new BotProfile { Username = "SelfTestBot", DisplayName = "SelfTest", Host = "127.0.0.2" };
+            var rdpPath = RdpFileWriter.Write(profile, settings);
+            Check(".rdp generation", () =>
+            {
+                var text = File.ReadAllText(rdpPath);
+                return text.Contains("full address:s:127.0.0.2:3389") &&
+                       text.Contains("desktopwidth:i:1280") &&
+                       text.Contains("drivestoredirect:s:D:\\;");
+            });
+            try { File.Delete(rdpPath); } catch { }
+
+            var sessions = SessionManager.GetSessions();
+            Log($"[INFO] WTS sessions found: {sessions.Count}");
+            foreach (var session in sessions)
+                Log($"       #{session.SessionId} {session.Domain}\\{session.Username} [{session.State}]");
+
+            var info = MultiSession.GetInfo();
+            Log($"[INFO] Multi-session: {info.Status} | {info.Title} | {info.Details}");
+            Log($"       termsrv: {info.TermsrvVersion}");
+            Log($"       ServiceDll: {info.ServiceDll ?? "-"}");
+            Log($"       ini: {info.IniPath ?? "-"} (updated: {info.IniUpdated ?? "-"})");
+
+            Check("termsrv version detected", () => !string.IsNullOrWhiteSpace(info.TermsrvVersion));
+            Check("RDP group resolved", () => !string.IsNullOrWhiteSpace(UserManager.ResolveRdpGroupName()));
+
+            var password = UserManager.GeneratePassword();
+            Check("password generator", () =>
+                password.Length == 16 &&
+                password.Any(char.IsUpper) &&
+                password.Any(char.IsLower) &&
+                password.Any(char.IsDigit));
+
+            var suppress = RdpTweaks.ReadSuppressWhenMinimized();
+            Log($"[INFO] SuppressWhenMinimized = {suppress?.ToString() ?? "not set"}");
+        }
+        catch (Exception ex)
+        {
+            Log("[FAIL] Exception: " + ex);
+            failures++;
+        }
+
+        var result = failures == 0 ? "RESULT: OK" : $"RESULT: FAIL ({failures})";
+        output.AppendLine(result);
+
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Logs);
+            File.WriteAllText(Path.Combine(AppPaths.Logs, "selftest.log"), output.ToString(), Encoding.UTF8);
+        }
+        catch
+        {
+            // not critical
+        }
+
+        Console.WriteLine(result);
+        return failures == 0 ? 0 : 1;
+    }
+}

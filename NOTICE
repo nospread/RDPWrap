@@ -1,0 +1,24 @@
+# Third-party notices
+
+RDP Bot Manager is an independent graphical wrapper. It is not affiliated with
+Roblox Corporation, Natro, or Stas'M Corp.
+
+## RDP Wrapper Library
+
+This project downloads and integrates RDP Wrapper Library by Stas'M Corp.
+(https://github.com/stascorp/rdpwrap), which is distributed under the
+Apache License 2.0.
+
+RDP Wrapper is not bundled with this repository. It is fetched at runtime from
+its official GitHub release.
+
+## rdpwrap.ini
+
+The rdpwrap.ini configuration is fetched from the community-maintained
+repository https://github.com/sebaxakerhtc/rdpwrap.ini.
+
+## Roblox and Natro Macro
+
+Roblox is a trademark of Roblox Corporation. Natro Macro is a separate
+third-party program. Neither Roblox nor Natro Macro is bundled with this
+project. Users must obtain and use them under their own terms of service.

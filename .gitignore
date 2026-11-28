@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+release/
+.vs/
+*.user
+*.suo
+
+# Runtime data - never commit (config contains DPAPI-encrypted passwords)
+config.json
+config.corrupt-*.json
+tools/
+profiles/
+logs/
+backup/
