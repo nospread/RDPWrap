@@ -14,14 +14,6 @@ public static class RdpFileWriter
         var width = Math.Clamp(settings.Width, 640, 7680);
         var height = Math.Clamp(settings.Height, 480, 4320);
 
-        // Low resource mode keeps the game usable while cutting the number of pixels
-        // and the amount of work the RDP client has to do.
-        if (low)
-        {
-            width = Math.Min(width, 1024);
-            height = Math.Min(height, 576);
-        }
-
         var letter = NormalizeDrive(settings.DriveLetter);
 
         var sb = new StringBuilder();
@@ -34,13 +26,20 @@ public static class RdpFileWriter
         Line($"desktopheight:i:{height}");
         Line($"smart sizing:i:{(low ? 0 : 1)}");
         Line("use multimon:i:0");
-        Line($"session bpp:i:{(low ? 16 : 32)}");
-        Line("compression:i:1");
+        Line("session bpp:i:32");
+
+        // Loopback RDP does not need aggressive low-bandwidth compression. Keeping
+        // the LAN preset and disabling bulk compression reduces client CPU work.
+        Line($"connection type:i:{(low ? 6 : 7)}");
+        Line($"networkautodetect:i:{(low ? 0 : 1)}");
+        Line($"bandwidthautodetect:i:{(low ? 0 : 1)}");
+        Line($"compression:i:{(low ? 0 : 1)}");
+
         Line("keyboardhook:i:2");
         Line("displayconnectionbar:i:1");
         Line("enableworkspacereconnect:i:0");
 
-        // Performance: no wallpaper or animations. Low resource mode also removes
+        // Performance: no wallpaper or animations. Performance mode also removes
         // font smoothing, themes, and the persistent bitmap cache.
         Line("disable wallpaper:i:1");
         Line($"allow font smoothing:i:{(low ? 0 : 1)}");
@@ -79,10 +78,6 @@ public static class RdpFileWriter
         Line("enablecredsspsupport:i:1");
         Line("negotiate security layer:i:1");
 
-        Line($"connection type:i:{(low ? 1 : 7)}");
-        Line($"networkautodetect:i:{(low ? 0 : 1)}");
-        Line($"bandwidthautodetect:i:{(low ? 0 : 1)}");
-
         Line("remoteapplicationmode:i:0");
         Line("alternate shell:s:");
         Line("shell working directory:s:");
@@ -96,7 +91,7 @@ public static class RdpFileWriter
         Line("kdcproxyname:s:");
 
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        Logger.Info($"Created RDP profile: {path} (low resource: {low})");
+        Logger.Info($"Created RDP profile: {path} (performance mode: {low})");
         return path;
     }
 

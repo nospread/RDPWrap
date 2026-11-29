@@ -35,6 +35,20 @@ internal static class Program
             var store = new ConfigStore();
             store.Load();
 
+            try
+            {
+                var recovered = ProfileRecovery.ImportMissingProfiles(store.Config);
+                if (recovered > 0)
+                {
+                    store.Save();
+                    Logger.Info($"Recovered {recovered} profile(s) from the profiles folder");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("Could not recover profiles from the profiles folder: " + ex.Message);
+            }
+
             if (store.Config.Settings.SuppressWhenMinimized)
                 RdpTweaks.ApplySuppressWhenMinimized();
 

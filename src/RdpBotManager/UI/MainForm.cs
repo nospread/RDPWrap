@@ -450,7 +450,7 @@ public sealed class MainForm : Form
         try
         {
             if (_store.Config.Settings.LowResourceMode)
-                await Task.Run(() => RdpTweaks.ApplyLowResourceProfile(profile.Username));
+                await Task.Run(() => RdpTweaks.ApplyPerformanceProfile(profile.Username));
 
             await Task.Run(() => SessionManager.Launch(profile, password, _store.Config.Settings));
             AppendLog($"Starting session {profile.Username} -> {profile.Host}:{_store.Config.Settings.Port}");
@@ -481,7 +481,7 @@ public sealed class MainForm : Form
             await Task.Delay(800);
 
             if (_store.Config.Settings.LowResourceMode)
-                await Task.Run(() => RdpTweaks.ApplyLowResourceProfile(profile.Username));
+                await Task.Run(() => RdpTweaks.ApplyPerformanceProfile(profile.Username));
 
             RefreshSessionStates();
         }

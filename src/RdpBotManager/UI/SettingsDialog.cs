@@ -91,7 +91,7 @@ public sealed class SettingsDialog : Form
         _elevated.Checked = current.LaunchMstscElevated;
 
         _lowResource.SetBounds(20, 334, 460, 22);
-        _lowResource.Text = "Low resource mode: 1024x576, 16-bit color, no audio or visual effects";
+        _lowResource.Text = "Performance mode: no audio, clipboard, or visual effects";
         _lowResource.ForeColor = Theme.Text;
         _lowResource.Font = Theme.Small;
         _lowResource.Checked = current.LowResourceMode;
@@ -113,11 +113,11 @@ public sealed class SettingsDialog : Form
 
         var note = new Label
         {
-            Text = "Low resource mode reduces RDP overhead. Roblox graphics quality and\nNatro FPS still need to be lowered inside the game.",
+            Text = "Performance mode keeps your resolution and 32-bit color.\nNatro Macro requires 1920x1080. Audio, clipboard, font smoothing,\nthemes, and visual effects are disabled.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = false,
-            Size = new Size(440, 34),
+            Size = new Size(440, 48),
             Location = new Point(22, 408)
         };
 

@@ -21,15 +21,19 @@ run at the same time without interfering with each other.
 6. **Minimize** the RDP window. Do not close it: closing it disconnects the session.
 7. Repeat for each additional account.
 
-## Low resource mode (on by default)
+## Performance mode (on by default)
 
-- Runs each RDP desktop at **1024x576** with **16-bit color**.
-- Disables audio, clipboard redirection, font smoothing, themes, and visual effects.
+- Keeps your selected resolution and **32-bit color**. The default is **1920x1080**
+  because Natro Macro requires it.
+- Disables audio, clipboard redirection, font smoothing, themes, persistent bitmap
+  cache, network auto-detection, and RDP compression.
 - Applies "best performance" visual settings to bot profiles after they sign out.
 - For the biggest savings, set **Roblox graphics quality to 1** and cap **Natro FPS to 30**.
+- After installing Roblox and Natro, you can turn off **Drive redirection** in
+  Settings to save a little more CPU.
 - RAM is the real limit: 8 GB is enough for 1-2 bots, 16 GB for 2-4, 32 GB for more.
   The RDP session is light; Roblox is the main consumer.
-- Turn off low resource mode in **Settings** if you need clipboard or higher quality.
+- Turn off performance mode in **Settings** if you need clipboard or audio.
 
 ## Requirements
 
@@ -45,13 +49,17 @@ run at the same time without interfering with each other.
 | Multi-session is not enabled | Click **Enable multi-session**. If it still fails, click **Update INI**. |
 | Stopped working after a Windows update | Click **Update INI**, then **Check**. |
 | Roblox is not installed in the RDP window | Install it inside that RDP session. Each bot has its own Windows desktop. |
-| Natro stops when the window is minimized | Keep **Low resource mode** on and **minimize** the RDP window instead of closing it. |
+| Natro stops when the window is minimized | Keep **Performance mode** on and **minimize** the RDP window instead of closing it. |
 | Access denied | Close the app and run `RdpBotManager.exe` as administrator. |
 | Antivirus flags RDP Wrapper | RDP Wrapper is a known third-party tool. Add an exclusion only if you trust it. |
 
 ## Important
 
 - **Minimize, do not close** the RDP window. Closing it disconnects the bot.
+- If `config.json` is lost, profiles are restored from `profiles/*.rdp` on startup.
+  Enter the bot password once if asked.
+- Upgrading from 1.1.0 updates the old 1280x720 or 1024x576 default resolution
+  to 1920x1080 once. Custom resolutions are kept.
 - After connecting, Windows may lock your normal screen. Unlock it with your Windows password.
 - RDP Wrapper may be detected by antivirus software as a hack tool.
 - Automating Roblox may violate the Roblox Terms of Service. Use at your own risk.

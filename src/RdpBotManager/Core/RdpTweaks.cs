@@ -85,7 +85,7 @@ public static class RdpTweaks
     /// The user must be signed out; if the profile hive is in use, the method
     /// returns false and the settings are applied on the next attempt.
     /// </summary>
-    public static bool ApplyLowResourceProfile(string username)
+    public static bool ApplyPerformanceProfile(string username)
     {
         try
         {
@@ -96,14 +96,14 @@ public static class RdpTweaks
             var hive = Path.Combine(usersRoot, username, "NTUSER.DAT");
             if (!File.Exists(hive))
             {
-                Logger.Info($"Low-resource profile tweaks skipped for {username}: profile does not exist yet.");
+                Logger.Info($"Performance profile tweaks skipped for {username}: profile does not exist yet.");
                 return false;
             }
 
             var keyName = "RdpBotManager_" + Guid.NewGuid().ToString("N")[..8];
             if (RunReg($"load \"HKU\\{keyName}\" \"{hive}\"", logErrors: false) != 0)
             {
-                Logger.Info($"Low-resource profile tweaks skipped for {username}: profile is in use.");
+                Logger.Info($"Performance profile tweaks skipped for {username}: profile is in use.");
                 return false;
             }
 
@@ -122,7 +122,7 @@ public static class RdpTweaks
                 SetDword(root, @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0);
                 SetDword(root, @"Software\Microsoft\Windows\DWM", "EnableAeroPeek", 0);
 
-                Logger.Info($"Applied low-resource visual settings to {username}");
+                Logger.Info($"Applied performance visual settings to {username}");
                 return true;
             }
             finally
@@ -132,7 +132,7 @@ public static class RdpTweaks
         }
         catch (Exception ex)
         {
-            Logger.Warn("Could not apply low-resource profile tweaks: " + ex.Message);
+            Logger.Warn("Could not apply performance profile tweaks: " + ex.Message);
             return false;
         }
     }

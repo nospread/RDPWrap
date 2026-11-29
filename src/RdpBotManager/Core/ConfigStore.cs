@@ -33,6 +33,14 @@ public sealed class ConfigStore
             Config = JsonSerializer.Deserialize<AppConfig>(json, JsonOptions) ?? new AppConfig();
             Config.Settings ??= new AppSettings();
             Config.Profiles ??= new List<BotProfile>();
+
+            if (ConfigMigrations.Apply(Config))
+            {
+                try { Save(); }
+                catch { /* Save() already logged the error. */ }
+                Logger.Info($"Configuration migrated to version {Config.Version}");
+            }
+
             Logger.Info($"Configuration loaded: {Config.Profiles.Count} profiles");
         }
         catch (Exception ex)

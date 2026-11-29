@@ -3,7 +3,7 @@ namespace RdpBotManager.Models;
 /// <summary>Root object of config.json.</summary>
 public sealed class AppConfig
 {
-    public int Version { get; set; } = 1;
+    public int Version { get; set; } = 2;
     public AppSettings Settings { get; set; } = new();
     public List<BotProfile> Profiles { get; set; } = new();
 }
@@ -12,10 +12,10 @@ public sealed class AppConfig
 public sealed class AppSettings
 {
     /// <summary>RDP window width in pixels.</summary>
-    public int Width { get; set; } = 1280;
+    public int Width { get; set; } = 1920;
 
     /// <summary>RDP window height in pixels.</summary>
-    public int Height { get; set; } = 720;
+    public int Height { get; set; } = 1080;
 
     /// <summary>Drive letter redirected into the session (without a colon).</summary>
     public string DriveLetter { get; set; } = "D";
@@ -39,8 +39,9 @@ public sealed class AppSettings
     public int RefreshSeconds { get; set; } = 3;
 
     /// <summary>
-    /// Use a 1024x576 16-bit RDP profile and reduce visual effects.
-    /// This lowers RDP client CPU and memory usage while keeping Roblox and Natro running.
+    /// Performance mode: keeps the configured resolution and 32-bit color,
+    /// but disables RDP audio, clipboard, font smoothing, themes, persistent
+    /// bitmap cache, network auto-detection, and bulk compression.
     /// </summary>
     public bool LowResourceMode { get; set; } = true;
 

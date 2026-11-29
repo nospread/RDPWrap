@@ -62,8 +62,31 @@ internal static class SelfTest
             var encrypted = store.Protect("SelfTest!Pa55");
             Check("DPAPI: encrypt/decrypt", () => store.Unprotect(encrypted) == "SelfTest!Pa55");
 
+            var legacyConfig = new AppConfig
+            {
+                Version = 1,
+                Settings = new AppSettings { Width = 1280, Height = 720 }
+            };
+            Check("config migration updates old default resolution", () =>
+                ConfigMigrations.Apply(legacyConfig) &&
+                legacyConfig.Version == ConfigMigrations.CurrentVersion &&
+                legacyConfig.Settings.Width == 1920 &&
+                legacyConfig.Settings.Height == 1080);
+
+            var customConfig = new AppConfig
+            {
+                Version = 1,
+                Settings = new AppSettings { Width = 1600, Height = 900 }
+            };
+            Check("config migration keeps custom resolution", () =>
+                ConfigMigrations.Apply(customConfig) &&
+                customConfig.Version == ConfigMigrations.CurrentVersion &&
+                customConfig.Settings.Width == 1600 &&
+                customConfig.Settings.Height == 900);
+            Check("config migration is idempotent", () => !ConfigMigrations.Apply(customConfig));
+
             var profile = new BotProfile { Username = "SelfTestBot", DisplayName = "SelfTest", Host = "127.0.0.2" };
-            var standardSettings = new AppSettings { LowResourceMode = false };
+            var standardSettings = new AppSettings { LowResourceMode = false, Width = 1280, Height = 720 };
             var standardPath = RdpFileWriter.Write(profile, standardSettings);
             Check("standard .rdp generation", () =>
             {
@@ -75,19 +98,45 @@ internal static class SelfTest
             });
             try { File.Delete(standardPath); } catch { }
 
-            var lowSettings = new AppSettings { LowResourceMode = true };
+            var lowSettings = new AppSettings
+            {
+                LowResourceMode = true,
+                Width = 1600,
+                Height = 900
+            };
             var lowPath = RdpFileWriter.Write(profile, lowSettings);
-            Check("low resource .rdp generation", () =>
+            Check("performance mode keeps resolution and color depth", () =>
             {
                 var text = File.ReadAllText(lowPath);
-                return text.Contains("desktopwidth:i:1024") &&
-                       text.Contains("desktopheight:i:576") &&
-                       text.Contains("session bpp:i:16") &&
+                return text.Contains("desktopwidth:i:1600") &&
+                       text.Contains("desktopheight:i:900") &&
+                       text.Contains("session bpp:i:32") &&
+                       text.Contains("compression:i:0") &&
+                       text.Contains("connection type:i:6") &&
                        text.Contains("disable themes:i:1") &&
                        text.Contains("audiomode:i:2") &&
                        text.Contains("redirectclipboard:i:0");
             });
             try { File.Delete(lowPath); } catch { }
+
+            var recoveryName = "RecoveryTest_" + Guid.NewGuid().ToString("N")[..6];
+            var recoveryProfile = new BotProfile
+            {
+                Username = recoveryName,
+                DisplayName = recoveryName,
+                Host = "127.0.0.99"
+            };
+            var recoveryPath = RdpFileWriter.Write(recoveryProfile, lowSettings);
+            var recoveredConfig = new AppConfig();
+            var recovered = ProfileRecovery.ImportMissingProfiles(recoveredConfig);
+            Check("profile recovery from profiles folder", () =>
+                recovered >= 1 &&
+                recoveredConfig.Profiles.Any(p =>
+                    p.Username.Equals(recoveryName, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(p.Host)));
+            Check("profile recovery is idempotent", () =>
+                ProfileRecovery.ImportMissingProfiles(recoveredConfig) == 0);
+            try { File.Delete(recoveryPath); } catch { }
 
             var sessions = SessionManager.GetSessions();
             Log($"[INFO] WTS sessions found: {sessions.Count}");
