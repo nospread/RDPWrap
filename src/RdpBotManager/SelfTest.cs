@@ -111,6 +111,7 @@ internal static class SelfTest
                 return text.Contains("desktopwidth:i:1600") &&
                        text.Contains("desktopheight:i:900") &&
                        text.Contains("session bpp:i:32") &&
+                       text.Contains("smart sizing:i:1") &&
                        text.Contains("compression:i:0") &&
                        text.Contains("connection type:i:6") &&
                        text.Contains("disable themes:i:1") &&

@@ -24,7 +24,9 @@ public static class RdpFileWriter
         Line("screen mode id:i:1");
         Line($"desktopwidth:i:{width}");
         Line($"desktopheight:i:{height}");
-        Line($"smart sizing:i:{(low ? 0 : 1)}");
+        // Keep the configured resolution, but let mstsc scale it to the window size
+        // so resizing the window does not crop the desktop.
+        Line("smart sizing:i:1");
         Line("use multimon:i:0");
         Line("session bpp:i:32");
 

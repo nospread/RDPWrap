@@ -25,6 +25,7 @@ run at the same time without interfering with each other.
 
 - Keeps your selected resolution and **32-bit color**. The default is **1920x1080**
   because Natro Macro requires it.
+- Keeps smart sizing on, so the RDP window can be resized without cropping the desktop.
 - Disables audio, clipboard redirection, font smoothing, themes, persistent bitmap
   cache, network auto-detection, and RDP compression.
 - Applies "best performance" visual settings to bot profiles after they sign out.
