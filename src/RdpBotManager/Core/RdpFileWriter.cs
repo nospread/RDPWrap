@@ -10,8 +10,18 @@ public static class RdpFileWriter
     {
         AppPaths.EnsureCreated();
         var path = AppPaths.RdpFile(profile.Username);
+        var low = settings.LowResourceMode;
         var width = Math.Clamp(settings.Width, 640, 7680);
         var height = Math.Clamp(settings.Height, 480, 4320);
+
+        // Low resource mode keeps the game usable while cutting the number of pixels
+        // and the amount of work the RDP client has to do.
+        if (low)
+        {
+            width = Math.Min(width, 1024);
+            height = Math.Min(height, 576);
+        }
+
         var letter = NormalizeDrive(settings.DriveLetter);
 
         var sb = new StringBuilder();
@@ -22,33 +32,34 @@ public static class RdpFileWriter
         Line("screen mode id:i:1");
         Line($"desktopwidth:i:{width}");
         Line($"desktopheight:i:{height}");
-        Line("smart sizing:i:1");
+        Line($"smart sizing:i:{(low ? 0 : 1)}");
         Line("use multimon:i:0");
-        Line("session bpp:i:32");
+        Line($"session bpp:i:{(low ? 16 : 32)}");
         Line("compression:i:1");
         Line("keyboardhook:i:2");
         Line("displayconnectionbar:i:1");
         Line("enableworkspacereconnect:i:0");
 
-        // Performance: no wallpaper or animations, but keep themes (otherwise parts of the UI break).
+        // Performance: no wallpaper or animations. Low resource mode also removes
+        // font smoothing, themes, and the persistent bitmap cache.
         Line("disable wallpaper:i:1");
-        Line("allow font smoothing:i:1");
+        Line($"allow font smoothing:i:{(low ? 0 : 1)}");
         Line("allow desktop composition:i:0");
         Line("disable full window drag:i:1");
         Line("disable menu anims:i:1");
-        Line("disable themes:i:0");
+        Line($"disable themes:i:{(low ? 1 : 0)}");
         Line("disable cursor setting:i:0");
-        Line("bitmapcachepersistenable:i:1");
+        Line($"bitmapcachepersistenable:i:{(low ? 0 : 1)}");
 
-        Line("audiomode:i:0");
+        Line($"audiomode:i:{(low ? 2 : 0)}");
         Line("audiocapturemode:i:0");
-        Line("videoplaybackmode:i:1");
+        Line($"videoplaybackmode:i:{(low ? 0 : 1)}");
 
         Line("redirectprinters:i:0");
         Line("redirectcomports:i:0");
         Line("redirectsmartcards:i:0");
         Line("redirectposdevices:i:0");
-        Line("redirectclipboard:i:1");
+        Line($"redirectclipboard:i:{(low ? 0 : 1)}");
         Line("devicestoredirect:s:");
 
         if (settings.RedirectDrive)
@@ -68,9 +79,9 @@ public static class RdpFileWriter
         Line("enablecredsspsupport:i:1");
         Line("negotiate security layer:i:1");
 
-        Line("connection type:i:7");
-        Line("networkautodetect:i:1");
-        Line("bandwidthautodetect:i:1");
+        Line($"connection type:i:{(low ? 1 : 7)}");
+        Line($"networkautodetect:i:{(low ? 0 : 1)}");
+        Line($"bandwidthautodetect:i:{(low ? 0 : 1)}");
 
         Line("remoteapplicationmode:i:0");
         Line("alternate shell:s:");
@@ -85,7 +96,7 @@ public static class RdpFileWriter
         Line("kdcproxyname:s:");
 
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-        Logger.Info($"Created RDP profile: {path}");
+        Logger.Info($"Created RDP profile: {path} (low resource: {low})");
         return path;
     }
 

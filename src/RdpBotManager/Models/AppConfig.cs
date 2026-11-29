@@ -38,6 +38,12 @@ public sealed class AppSettings
     /// <summary>Session status refresh interval, seconds.</summary>
     public int RefreshSeconds { get; set; } = 3;
 
+    /// <summary>
+    /// Use a 1024x576 16-bit RDP profile and reduce visual effects.
+    /// This lowers RDP client CPU and memory usage while keeping Roblox and Natro running.
+    /// </summary>
+    public bool LowResourceMode { get; set; } = true;
+
     public AppSettings Clone() => (AppSettings)MemberwiseClone();
 }
 

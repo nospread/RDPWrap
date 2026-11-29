@@ -2,102 +2,64 @@
 
 **Run multiple Roblox Bee Swarm Simulator accounts with Natro Macro on one Windows PC.**
 
-RDP Bot Manager creates a separate local Windows desktop for each bot. You can run
-Roblox and Natro Macro in each desktop, minimize the window, and keep farming in the
-background.
+RDP Bot Manager is built mainly for **Roblox Bee Swarm Simulator** farming with
+**Natro Macro**. It gives every bot its own Windows desktop, so several accounts can
+run at the same time without interfering with each other.
 
-> For Windows 10/11 x64. Roblox and Natro Macro are **not** included.
-> This project is not affiliated with Roblox, Natro, or RDP Wrapper.
+[Download the latest release](https://github.com/nospread/RDPWrap/releases/latest)
 
 ![RDP Bot Manager](docs/screenshot.png)
 
-## What it does
-
-- Creates a separate local Windows user for every bot.
-- Opens a separate RDP window for every user, so the bots do not interfere.
-- Keeps the RDP session rendering when you minimize the window, so Natro Macro can
-  continue to see the game screen.
-- Saves passwords encrypted on your PC.
-- Installs and updates RDP Wrapper for you (one click).
-
-## What you need
-
-- Windows 10 or Windows 11 **x64** (Pro or Enterprise is recommended).
-- Administrator rights on the PC.
-- Internet access for the first RDP Wrapper setup.
-- Roblox and Natro Macro installed (download them separately).
-- One Roblox account per bot.
-
 ## Quick start
 
-1. Download the latest release ZIP and extract it to a normal folder, for example
-   `C:\RDPBotManager` or your Desktop. Do not run it from inside the ZIP.
+1. Download the release ZIP and extract it to a normal folder, for example
+   `C:\RDPBotManager`. Do not run it from inside the ZIP.
 2. Run `RdpBotManager.exe` and approve the administrator prompt.
-3. If the status says **Multi-session is not enabled**, click **Enable multi-session**
-   and wait for it to finish. This installs RDP Wrapper and the latest configuration.
-4. Click **+ Add profile**. Keep the suggested username, click **Generate** for a
-   password, and click **Create**. The app creates a local Windows account for the bot.
-5. Click **Start**. A separate RDP window opens for that account.
-6. Inside the RDP window, open Roblox and Natro Macro and start farming.
-7. **Minimize** the RDP window. Do not close it: closing the window disconnects the
-   session and stops the game rendering.
-8. Repeat steps 4–7 for each additional account.
+3. If multi-session is off, click **Enable multi-session** and wait for it to finish.
+4. Click **+ Add profile**. Keep the suggested name, click **Generate**, then **Create**.
+5. Click **Start**. In the new RDP window, open Roblox and Natro Macro.
+6. **Minimize** the RDP window. Do not close it: closing it disconnects the session.
+7. Repeat for each additional account.
 
-> After the first RDP connection, Windows may lock your normal local screen. Unlock it
-> with your usual Windows password. The RDP sessions keep running in the background.
+## Low resource mode (on by default)
 
-## Important tips
+- Runs each RDP desktop at **1024x576** with **16-bit color**.
+- Disables audio, clipboard redirection, font smoothing, themes, and visual effects.
+- Applies "best performance" visual settings to bot profiles after they sign out.
+- For the biggest savings, set **Roblox graphics quality to 1** and cap **Natro FPS to 30**.
+- RAM is the real limit: 8 GB is enough for 1-2 bots, 16 GB for 2-4, 32 GB for more.
+  The RDP session is light; Roblox is the main consumer.
+- Turn off low resource mode in **Settings** if you need clipboard or higher quality.
 
-- **Use one Roblox account per profile.** Do not log in to the same account twice.
-- **Install Roblox and Natro inside each RDP session.** A new Windows user has its own
-  desktop and its own installed programs.
-- **Use the redirected drive.** In Settings you can choose a drive (for example `D`).
-  Inside the RDP session it appears as `\\tsclient\D`, so you can keep installers there.
-- **Minimize, do not close.** Closing the RDP window disconnects the session. If you
-  need to stop a bot, use the **Stop** button.
-- **Keep the manager open** if you want to see live session status. Closing the manager
-  does not close the RDP windows, but you will lose the status view.
-- **Passwords stay on this PC.** They are encrypted with your Windows account (DPAPI).
-  If you move `config.json` to another PC, you will need to enter the passwords again.
+## Requirements
+
+- Windows 10 or Windows 11 **x64** with administrator rights.
+- Internet access during the first RDP Wrapper setup.
+- Roblox and Natro Macro installed separately (they are not included).
+- One Roblox account per profile.
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| Status says multi-session is not enabled after installation | Click **Check**. If it still fails, click **Update INI**. |
-| Multi-session stopped working after a Windows update | Click **Update INI**, then **Check**. |
-| RDP window opens but Roblox is not installed | Install Roblox inside that RDP session. Each Windows user has a separate desktop. |
-| Natro Macro stops when the window is minimized | Open **Settings** and make sure **Keep rendering while minimized** is enabled. Then minimize the window instead of closing it. |
-| "Access denied" or cannot create a user | Close the app and run `RdpBotManager.exe` as administrator. |
-| Username is rejected | Use up to 20 characters: Latin letters, digits, dot, hyphen, or underscore. Do not use reserved names such as `Administrator` or `Guest`. |
-| Antivirus flags RDP Wrapper | RDP Wrapper is a known third-party tool that changes Windows remote desktop behavior. Add an exclusion only if you trust it. |
-| Windows Home | It may work, but Windows Home is not officially supported. |
+| Multi-session is not enabled | Click **Enable multi-session**. If it still fails, click **Update INI**. |
+| Stopped working after a Windows update | Click **Update INI**, then **Check**. |
+| Roblox is not installed in the RDP window | Install it inside that RDP session. Each bot has its own Windows desktop. |
+| Natro stops when the window is minimized | Keep **Low resource mode** on and **minimize** the RDP window instead of closing it. |
+| Access denied | Close the app and run `RdpBotManager.exe` as administrator. |
+| Antivirus flags RDP Wrapper | RDP Wrapper is a known third-party tool. Add an exclusion only if you trust it. |
 
-## How it works
+## Important
 
-Windows client editions normally allow only one remote desktop session at a time.
-RDP Wrapper removes that limit. RDP Bot Manager installs RDP Wrapper, downloads the
-latest community `rdpwrap.ini`, creates a local user for each bot, and opens a separate
-`mstsc` window for that user.
-
-The app does not modify Roblox or Natro Macro. It only prepares the Windows sessions.
-
-## Portable folder
-
-Everything the app creates stays next to `RdpBotManager.exe`:
-
-- `config.json` — settings and profiles (passwords are encrypted).
-- `profiles\` — generated `.rdp` connection files.
-- `logs\` — application logs.
-- `tools\` — cached RDP Wrapper files.
-- `backup\` — backups made before RDP Wrapper updates.
-
-You can move the whole folder to another location. Do not delete files while the app
-or an RDP session is running.
+- **Minimize, do not close** the RDP window. Closing it disconnects the bot.
+- After connecting, Windows may lock your normal screen. Unlock it with your Windows password.
+- RDP Wrapper may be detected by antivirus software as a hack tool.
+- Automating Roblox may violate the Roblox Terms of Service. Use at your own risk.
+- Not affiliated with Roblox Corporation, Natro, or Stas'M Corp.
 
 ## Build from source (optional)
 
-You need the .NET SDK 8.0 or newer.
+Requires .NET SDK 8.0 or newer:
 
 ```powershell
 .\build.ps1
@@ -106,20 +68,9 @@ You need the .NET SDK 8.0 or newer.
 The portable build is written to `dist\win-x64\`. The release EXE is self-contained;
 users do not need to install .NET.
 
-## Notes
-
-- RDP Wrapper is a third-party system component. Some antivirus programs may flag it.
-  Use it at your own risk.
-- Automating Roblox may violate the Roblox Terms of Service. Use it at your own risk.
-- Natro Macro is a separate third-party program. Download it from its official source.
-- This project is not affiliated with Roblox Corporation, Natro, or Stas'M Corp.
-
-## Credits
+## Credits and license
 
 - [RDP Wrapper Library](https://github.com/stascorp/rdpwrap) by Stas'M Corp.
 - [rdpwrap.ini](https://github.com/sebaxakerhtc/rdpwrap.ini) by sebaxakerhtc and contributors.
-- Built with .NET 8 and Windows Forms.
 
-## License
-
-MIT. See [LICENSE](LICENSE). Third-party components are described in [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

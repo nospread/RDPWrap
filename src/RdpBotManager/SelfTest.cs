@@ -62,17 +62,32 @@ internal static class SelfTest
             var encrypted = store.Protect("SelfTest!Pa55");
             Check("DPAPI: encrypt/decrypt", () => store.Unprotect(encrypted) == "SelfTest!Pa55");
 
-            var settings = new AppSettings();
             var profile = new BotProfile { Username = "SelfTestBot", DisplayName = "SelfTest", Host = "127.0.0.2" };
-            var rdpPath = RdpFileWriter.Write(profile, settings);
-            Check(".rdp generation", () =>
+            var standardSettings = new AppSettings { LowResourceMode = false };
+            var standardPath = RdpFileWriter.Write(profile, standardSettings);
+            Check("standard .rdp generation", () =>
             {
-                var text = File.ReadAllText(rdpPath);
+                var text = File.ReadAllText(standardPath);
                 return text.Contains("full address:s:127.0.0.2:3389") &&
                        text.Contains("desktopwidth:i:1280") &&
+                       text.Contains("session bpp:i:32") &&
                        text.Contains("drivestoredirect:s:D:\\;");
             });
-            try { File.Delete(rdpPath); } catch { }
+            try { File.Delete(standardPath); } catch { }
+
+            var lowSettings = new AppSettings { LowResourceMode = true };
+            var lowPath = RdpFileWriter.Write(profile, lowSettings);
+            Check("low resource .rdp generation", () =>
+            {
+                var text = File.ReadAllText(lowPath);
+                return text.Contains("desktopwidth:i:1024") &&
+                       text.Contains("desktopheight:i:576") &&
+                       text.Contains("session bpp:i:16") &&
+                       text.Contains("disable themes:i:1") &&
+                       text.Contains("audiomode:i:2") &&
+                       text.Contains("redirectclipboard:i:0");
+            });
+            try { File.Delete(lowPath); } catch { }
 
             var sessions = SessionManager.GetSessions();
             Log($"[INFO] WTS sessions found: {sessions.Count}");

@@ -14,6 +14,7 @@ public sealed class SettingsDialog : Form
     private readonly NumericUpDown _port = new();
     private readonly CheckBox _suppress = new();
     private readonly CheckBox _elevated = new();
+    private readonly CheckBox _lowResource = new();
     private readonly AppSettings _current;
 
     public AppSettings Result { get; private set; }
@@ -24,7 +25,7 @@ public sealed class SettingsDialog : Form
         Result = current.Clone();
 
         Text = "Settings";
-        ClientSize = new Size(500, 486);
+        ClientSize = new Size(500, 514);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
@@ -89,6 +90,12 @@ public sealed class SettingsDialog : Form
         _elevated.Font = Theme.Small;
         _elevated.Checked = current.LaunchMstscElevated;
 
+        _lowResource.SetBounds(20, 334, 460, 22);
+        _lowResource.Text = "Low resource mode: 1024x576, 16-bit color, no audio or visual effects";
+        _lowResource.ForeColor = Theme.Text;
+        _lowResource.Font = Theme.Small;
+        _lowResource.Checked = current.LowResourceMode;
+
         var pathLabel = new Label
         {
             Text = "Program folder: " + AppPaths.Root,
@@ -96,30 +103,30 @@ public sealed class SettingsDialog : Form
             ForeColor = Theme.Muted,
             AutoSize = false,
             Size = new Size(330, 20),
-            Location = new Point(22, 350),
+            Location = new Point(22, 378),
             AutoEllipsis = true
         };
 
         var openFolder = Theme.Button("Open", width: 100, height: 28);
-        openFolder.SetBounds(362, 344, 100, 28);
+        openFolder.SetBounds(362, 372, 100, 28);
         openFolder.Click += (_, _) => OpenFolder();
 
         var note = new Label
         {
-            Text = "Passwords are stored locally in config.json (DPAPI).\n.rdp profiles are created in the profiles folder next to the exe.",
+            Text = "Low resource mode reduces RDP overhead. Roblox graphics quality and\nNatro FPS still need to be lowered inside the game.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = false,
             Size = new Size(440, 34),
-            Location = new Point(22, 380)
+            Location = new Point(22, 408)
         };
 
         var ok = Theme.Button("Save", primary: true, width: 140, height: 36);
-        ok.SetBounds(190, 432, 140, 36);
+        ok.SetBounds(190, 460, 140, 36);
         ok.Click += (_, _) => Confirm();
 
         var cancel = Theme.Button("Cancel", width: 110, height: 36);
-        cancel.SetBounds(342, 432, 110, 36);
+        cancel.SetBounds(342, 460, 110, 36);
         cancel.DialogResult = DialogResult.Cancel;
 
         AcceptButton = ok;
@@ -128,7 +135,7 @@ public sealed class SettingsDialog : Form
         Controls.AddRange(new Control[]
         {
             title, resolutionLabel, _width, x, _height, driveLabel, _drive, _redirect,
-            portLabel, _port, _suppress, _elevated, pathLabel, openFolder, note, ok, cancel
+            portLabel, _port, _suppress, _elevated, _lowResource, pathLabel, openFolder, note, ok, cancel
         });
     }
 
@@ -169,6 +176,7 @@ public sealed class SettingsDialog : Form
             Port = (int)_port.Value,
             SuppressWhenMinimized = _suppress.Checked,
             LaunchMstscElevated = _elevated.Checked,
+            LowResourceMode = _lowResource.Checked,
             RefreshSeconds = _current.RefreshSeconds
         };
 
