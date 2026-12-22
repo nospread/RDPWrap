@@ -151,6 +151,31 @@ internal static class SelfTest
             Log($"       ini: {info.IniPath ?? "-"} (updated: {info.IniUpdated ?? "-"})");
 
             Check("termsrv version detected", () => !string.IsNullOrWhiteSpace(info.TermsrvVersion));
+            Check("bundled ini patch data present for 26100.10248", () =>
+                IniBundledPatches.HasPatch("10.0.26100.10248"));
+            Check("bundled ini patch applies, validates and is idempotent", () =>
+            {
+                var sample = "[Main]\nUpdated=2026-11-16\n\n[SLPolicy]\nX=1\n";
+                if (!IniBundledPatches.TryApplyToText(sample, "10.0.26100.10248", out var once))
+                    return false;
+                // rdpwrap's parser splits INI lines on CRLF only.
+                if (!once.Contains("\r\n[10.0.26100.10248]\r\n"))
+                    return false;
+                if (IniBundledPatches.TryApplyToText(once, "10.0.26100.10248", out _))
+                    return false;
+
+                var tmp = Path.Combine(AppPaths.Root, "bundled-test.ini");
+                File.WriteAllText(tmp, once);
+                try
+                {
+                    var (ok, _) = MultiSession.InspectIni(tmp, "10.0.26100.10248");
+                    return ok;
+                }
+                finally
+                {
+                    try { File.Delete(tmp); } catch { }
+                }
+            });
             Check("RDP group resolved", () => !string.IsNullOrWhiteSpace(UserManager.ResolveRdpGroupName()));
 
             var password = UserManager.GeneratePassword();

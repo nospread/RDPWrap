@@ -285,7 +285,7 @@ public static class MultiSession
             throw new InvalidOperationException("Administrator rights are required to install RDP Wrapper. Restart the program as administrator.");
     }
 
-    private static (bool Supported, string? Updated) InspectIni(string path, string termsrvVersion)
+    internal static (bool Supported, string? Updated) InspectIni(string path, string termsrvVersion)
     {
         var supported = false;
         var hasSlInit = false;
@@ -344,6 +344,7 @@ public static class MultiSession
                 var temp = CachedIni + ".tmp";
                 await File.WriteAllTextAsync(temp, text, new UTF8Encoding(false), token);
                 File.Move(temp, CachedIni, overwrite: true);
+                await ApplyBundledPatchAsync(progress, token);
 
                 var (ok, updated) = InspectIni(CachedIni, GetTermsrvVersion());
                 progress?.Report($"INI updated ({updated ?? "?"}); current build supported: {(ok ? "yes" : "NO")}.");
@@ -359,10 +360,28 @@ public static class MultiSession
         if (File.Exists(CachedIni))
         {
             progress?.Report("All mirrors are unavailable - using the saved rdpwrap.ini.");
+            await ApplyBundledPatchAsync(progress, token);
             return;
         }
 
         throw new InvalidOperationException("Could not download rdpwrap.ini from any mirror.", lastError);
+    }
+
+    /// <summary>
+    /// Upstream rdpwrap.ini sometimes lags a fresh Windows update by days.
+    /// If the downloaded ini has no section for the current termsrv build but
+    /// this app bundles one, append it (upstream sections are never replaced).
+    /// </summary>
+    private static async Task ApplyBundledPatchAsync(IProgress<string>? progress, CancellationToken token)
+    {
+        if (!File.Exists(CachedIni)) return;
+
+        var termsrv = GetTermsrvVersion();
+        var iniText = await File.ReadAllTextAsync(CachedIni, token);
+        if (!IniBundledPatches.TryApplyToText(iniText, termsrv, out var patched)) return;
+
+        await File.WriteAllTextAsync(CachedIni, patched, new UTF8Encoding(false), token);
+        progress?.Report($"Bundled patch applied for termsrv {termsrv} (upstream ini does not have this build yet).");
     }
 
     private static string RunInstaller(string arguments, IProgress<string>? progress)
