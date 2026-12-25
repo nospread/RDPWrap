@@ -50,7 +50,7 @@ Modern dark interface with a custom title bar, rounded cards, and iOS-style swit
 | Problem | What to do |
 |---|---|
 | Multi-session is not enabled | Click **Enable multi-session**. If it still fails, click **Update INI**. |
-| Stopped working after a Windows update | Click **Update INI**, then **Check**. Version 1.1.3 bundles a patch for termsrv `10.0.26100.10248` (Dec 2026 update), which the upstream ini did not have yet; **Update INI** applies it automatically. |
+| Stopped working after a Windows update | Click **Update INI**, then **Check**. Version 1.2.0 bundles a patch for termsrv `10.0.26100.10248` (Dec 2026 update), which the upstream ini did not have yet; **Update INI** applies it automatically. |
 | Roblox is not installed in the RDP window | Install it inside that RDP session. Each bot has its own Windows desktop. |
 | Natro stops when the window is minimized | Keep **Performance mode** on and **minimize** the RDP window instead of closing it. |
 | Access denied | Close the app and run `RdpBotManager.exe` as administrator. |
