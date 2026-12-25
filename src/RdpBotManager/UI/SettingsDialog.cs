@@ -1,168 +1,165 @@
 using System.Diagnostics;
+using System.Drawing;
 using RdpBotManager.Core;
 using RdpBotManager.Models;
 
 namespace RdpBotManager.UI;
 
-/// <summary>Resolution, drive redirection, and RDP client behavior settings.</summary>
-public sealed class SettingsDialog : Form
+/// <summary>
+/// Resolution, drive redirection and RDP client behavior settings.
+/// Checkboxes are now iOS-style toggles; options are grouped into sections (Hick's law).
+/// </summary>
+public sealed class SettingsDialog : ModernDialog
 {
     private readonly NumericUpDown _width = new();
     private readonly NumericUpDown _height = new();
     private readonly ComboBox _drive = new();
-    private readonly CheckBox _redirect = new();
+    private readonly ToggleSwitch _redirect = new();
     private readonly NumericUpDown _port = new();
-    private readonly CheckBox _suppress = new();
-    private readonly CheckBox _elevated = new();
-    private readonly CheckBox _lowResource = new();
+    private readonly ToggleSwitch _suppress = new();
+    private readonly ToggleSwitch _elevated = new();
+    private readonly ToggleSwitch _lowResource = new();
     private readonly AppSettings _current;
 
     public AppSettings Result { get; private set; }
 
-    public SettingsDialog(AppSettings current)
+    public SettingsDialog(AppSettings current) : base("Settings")
     {
         _current = current;
         Result = current.Clone();
 
-        Text = "Settings";
-        ClientSize = new Size(500, 514);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        StartPosition = FormStartPosition.CenterParent;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        ShowInTaskbar = false;
-        BackColor = Theme.Bg;
-        ForeColor = Theme.Text;
-        Font = Theme.Body;
-        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(520, 640);
+        var c = Content;
 
-        var title = new Label
-        {
-            Text = "Settings",
-            Font = Theme.H1,
-            ForeColor = Theme.Text,
-            AutoSize = true,
-            Location = new Point(20, 16)
-        };
-
-        var resolutionLabel = MakeLabel("RDP window resolution", 66);
+        // ---- RDP window ----
+        c.Controls.Add(Section("RDP WINDOW", 6));
+        c.Controls.Add(MakeLabel("Resolution", 26));
         ConfigureNumeric(_width, 640, 7680, current.Width);
-        _width.SetBounds(20, 86, 110, 26);
-        var x = new Label
-        {
-            Text = "×",
-            ForeColor = Theme.Muted,
-            AutoSize = true,
-            Location = new Point(138, 90)
-        };
+        c.Controls.Add(new FieldHost(_width, 110, 28) { Location = new Point(20, 44) });
+        c.Controls.Add(new Label { Text = "×", ForeColor = Theme.Muted, AutoSize = true, Location = new Point(138, 50), BackColor = Color.Transparent });
         ConfigureNumeric(_height, 480, 4320, current.Height);
-        _height.SetBounds(158, 86, 110, 26);
+        c.Controls.Add(new FieldHost(_height, 110, 28) { Location = new Point(158, 44) });
 
-        var driveLabel = MakeLabel("Drive to redirect into RDP", 128);
-        _drive.SetBounds(20, 148, 90, 26);
+        // ---- Redirection & network ----
+        c.Controls.Add(Section("REDIRECTION & NETWORK", 84));
+        c.Controls.Add(MakeLabel("Drive", 104));
         _drive.DropDownStyle = ComboBoxStyle.DropDownList;
         _drive.FlatStyle = FlatStyle.Flat;
         _drive.BackColor = Theme.SurfaceAlt;
         _drive.ForeColor = Theme.Text;
         foreach (var letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
             _drive.Items.Add(letter.ToString());
-        _drive.SelectedItem = (string.IsNullOrEmpty(current.DriveLetter) ? "D" : current.DriveLetter[..1].ToUpperInvariant());
+        _drive.SelectedItem = string.IsNullOrEmpty(current.DriveLetter) ? "D" : current.DriveLetter[..1].ToUpperInvariant();
+        c.Controls.Add(new FieldHost(_drive, 90, 28) { Location = new Point(20, 122) });
 
-        _redirect.SetBounds(20, 182, 440, 22);
-        _redirect.Text = "Redirect the selected drive (appears as \\\\tsclient\\<letter>)";
-        _redirect.ForeColor = Theme.Text;
-        _redirect.Font = Theme.Small;
-        _redirect.Checked = current.RedirectDrive;
-
-        var portLabel = MakeLabel("RDP port", 216);
+        AddToggleRow(c, "Redirect the selected drive (\\tsclient\\<letter>)", _redirect, 156, current.RedirectDrive);
+        c.Controls.Add(MakeLabel("RDP port", 190));
         ConfigureNumeric(_port, 1, 65535, current.Port);
-        _port.SetBounds(20, 236, 110, 26);
+        c.Controls.Add(new FieldHost(_port, 110, 28) { Location = new Point(20, 208) });
 
-        _suppress.SetBounds(20, 278, 460, 22);
-        _suppress.Text = "Keep rendering while minimized (SuppressWhenMinimized = 2)";
-        _suppress.ForeColor = Theme.Text;
-        _suppress.Font = Theme.Small;
-        _suppress.Checked = current.SuppressWhenMinimized;
+        // ---- RDP client ----
+        c.Controls.Add(Section("RDP CLIENT", 240));
+        AddToggleRow(c, "Keep rendering while minimized (SuppressWhenMinimized = 2)", _suppress, 262, current.SuppressWhenMinimized);
+        AddToggleRow(c, "Run mstsc as administrator (not recommended)", _elevated, 294, current.LaunchMstscElevated);
 
-        _elevated.SetBounds(20, 306, 460, 22);
-        _elevated.Text = "Run mstsc as administrator (not recommended)";
-        _elevated.ForeColor = Theme.Text;
-        _elevated.Font = Theme.Small;
-        _elevated.Checked = current.LaunchMstscElevated;
+        // ---- Performance ----
+        c.Controls.Add(Section("PERFORMANCE", 328));
+        AddToggleRow(c, "Performance mode: no audio, clipboard, or visual effects", _lowResource, 350, current.LowResourceMode);
 
-        _lowResource.SetBounds(20, 334, 460, 22);
-        _lowResource.Text = "Performance mode: no audio, clipboard, or visual effects";
-        _lowResource.ForeColor = Theme.Text;
-        _lowResource.Font = Theme.Small;
-        _lowResource.Checked = current.LowResourceMode;
-
-        var pathLabel = new Label
-        {
-            Text = "Program folder: " + AppPaths.Root,
-            Font = Theme.Small,
-            ForeColor = Theme.Muted,
-            AutoSize = false,
-            Size = new Size(330, 20),
-            Location = new Point(22, 378),
-            AutoEllipsis = true
-        };
-
-        var openFolder = Theme.Button("Open", width: 100, height: 28);
-        openFolder.SetBounds(362, 372, 100, 28);
-        openFolder.Click += (_, _) => OpenFolder();
-
-        var note = new Label
+        c.Controls.Add(new Label
         {
             Text = "Performance mode keeps your resolution and 32-bit color.\nNatro Macro requires 1920x1080. Audio, clipboard, font smoothing,\nthemes, and visual effects are disabled.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = false,
-            Size = new Size(440, 48),
-            Location = new Point(22, 408)
-        };
+            UseMnemonic = false,
+            Size = new Size(476, 48),
+            Location = new Point(22, 384)
+        });
+
+        c.Controls.Add(new Label
+        {
+            Text = "Program folder: " + AppPaths.Root,
+            Font = Theme.Small,
+            ForeColor = Theme.Muted,
+            AutoSize = false,
+            UseMnemonic = false,
+            Size = new Size(340, 20),
+            Location = new Point(22, 446),
+            AutoEllipsis = true
+        });
+        var openFolder = Theme.Button("Open", width: 100, height: 28);
+        openFolder.SetBounds(398, 440, 100, 28);
+        openFolder.Click += (_, _) => OpenFolder();
+        c.Controls.Add(openFolder);
 
         var ok = Theme.Button("Save", primary: true, width: 140, height: 36);
-        ok.SetBounds(190, 460, 140, 36);
+        ok.SetBounds(242, 540, 140, 36);
         ok.Click += (_, _) => Confirm();
-
         var cancel = Theme.Button("Cancel", width: 110, height: 36);
-        cancel.SetBounds(342, 460, 110, 36);
+        cancel.SetBounds(388, 540, 110, 36);
         cancel.DialogResult = DialogResult.Cancel;
 
         AcceptButton = ok;
         CancelButton = cancel;
-
-        Controls.AddRange(new Control[]
-        {
-            title, resolutionLabel, _width, x, _height, driveLabel, _drive, _redirect,
-            portLabel, _port, _suppress, _elevated, _lowResource, pathLabel, openFolder, note, ok, cancel
-        });
+        c.Controls.Add(ok);
+        c.Controls.Add(cancel);
     }
+
+    private static Label Section(string text, int top) => new()
+    {
+        Text = text,
+        Font = Theme.SmallBold,
+        ForeColor = Theme.Muted,
+        AutoSize = true,
+        UseMnemonic = false,
+        Location = new Point(22, top),
+        BackColor = Color.Transparent
+    };
 
     private static Label MakeLabel(string text, int top) => new()
     {
         Text = text,
         Font = Theme.Small,
-        ForeColor = Theme.Muted,
+        ForeColor = Theme.Text,
         AutoSize = true,
-        Location = new Point(22, top)
+        UseMnemonic = false,
+        Location = new Point(22, top),
+        BackColor = Color.Transparent
     };
+
+    private static void AddToggleRow(Control host, string text, ToggleSwitch toggle, int top, bool value)
+    {
+        var label = new Label
+        {
+            Text = text,
+            Font = Theme.Small,
+            ForeColor = Theme.Text,
+            AutoSize = false,
+            UseMnemonic = false,
+            Size = new Size(420, 20),
+            AutoEllipsis = true,
+            Location = new Point(22, top + 4),
+            BackColor = Color.Transparent
+        };
+        toggle.SetChecked(value, animate: false);
+        toggle.Location = new Point(452, top);
+        host.Controls.Add(label);
+        host.Controls.Add(toggle);
+    }
 
     private static void ConfigureNumeric(NumericUpDown control, int min, int max, int value)
     {
         control.Minimum = min;
         control.Maximum = max;
         control.Value = Math.Clamp(value, min, max);
-        control.BackColor = Theme.SurfaceAlt;
-        control.ForeColor = Theme.Text;
-        control.BorderStyle = BorderStyle.FixedSingle;
-        control.Font = Theme.Body;
     }
 
     private void Confirm()
     {
         if (_drive.SelectedItem is not string letter)
         {
+            if (_drive.Parent is Control host) Motion.Shake(host);
             MessageBox.Show(this, "Select a drive letter.", "Settings", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using RdpBotManager.Core;
 using RdpBotManager.Models;
 
@@ -12,16 +13,18 @@ public sealed class MainForm : Form
     private readonly Label _summary = new();
     private readonly Label _statusTitle = new();
     private readonly Label _statusDetails = new();
-    private readonly Button _fixButton;
-    private readonly Button _addButton;
-    private readonly Button _settingsButton;
-    private readonly Button _folderButton;
-    private readonly Button _iniButton;
-    private readonly Button _logButton;
+    private readonly RoundedButton _fixButton;
+    private readonly RoundedButton _addButton;
+    private readonly RoundedButton _settingsButton;
+    private readonly RoundedButton _folderButton;
+    private readonly RoundedButton _iniButton;
+    private readonly RoundedButton _logButton;
     private readonly TextBox _logBox = new();
-    private readonly Panel _logPanel = new();
+    private readonly RoundedPanel _logPanel = new();
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly List<ProfileRow> _rows = new();
+
+    private CustomTitleBar? _bar;
 
     private MultiSessionInfo _multi = MultiSessionInfo.Unknown;
     private Label? _emptyLabel;
@@ -36,6 +39,7 @@ public sealed class MainForm : Form
         ClientSize = new Size(980, 664);
         MinimumSize = new Size(880, 600);
         StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.None; // custom header instead of the standard Windows one
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.Body;
@@ -56,12 +60,34 @@ public sealed class MainForm : Form
         _timer.Tick += (_, _) => RefreshSessionStates();
     }
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ClassStyle |= 0x00020000; // CS_DROPSHADOW — native soft shadow
+            return cp;
+        }
+    }
+
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        if (!Motion.Reduced)
+        {
+            Opacity = 0;
+            Motion.Tween(0, 1, Motion.Slow, Ease.Out, v => Opacity = v, () => Opacity = 1);
+        }
         RebuildRows();
         await RefreshStatusAsync();
         _timer.Start();
+    }
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        UpdateRegion();
+        _bar?.RefreshMaxState();
     }
 
     protected override void Dispose(bool disposing)
@@ -70,6 +96,93 @@ public sealed class MainForm : Form
         base.Dispose(disposing);
     }
 
+    // ======================= borderless window =======================
+
+    private const int WM_NCHITTEST = 0x0084;
+    private const int WM_GETMINMAXINFO = 0x0024;
+    private const int HTCLIENT = 1;
+    private const int HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13,
+        HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT { public int X; public int Y; }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MINMAXINFO
+    {
+        public POINT ptReserved;
+        public POINT ptMaxSize;
+        public POINT ptMaxPosition;
+        public POINT ptMinTrackSize;
+        public POINT ptMaxTrackSize;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern uint GetMessagePos();
+
+    protected override void WndProc(ref Message m)
+    {
+        switch (m.Msg)
+        {
+            case WM_NCHITTEST when WindowState != FormWindowState.Maximized:
+            {
+                var hit = HitTestEdges();
+                if (hit != HTCLIENT) { m.Result = (IntPtr)hit; return; }
+                base.WndProc(ref m);
+                return;
+            }
+            case WM_GETMINMAXINFO:
+            {
+                base.WndProc(ref m);
+                var wa = Screen.FromHandle(Handle).WorkingArea;
+                var mmi = Marshal.PtrToStructure<MINMAXINFO>(m.LParam);
+                mmi.ptMaxPosition.X = wa.X;
+                mmi.ptMaxPosition.Y = wa.Y;
+                mmi.ptMaxSize.X = wa.Width;
+                mmi.ptMaxSize.Y = wa.Height;
+                mmi.ptMaxTrackSize.X = wa.Width;
+                mmi.ptMaxTrackSize.Y = wa.Height;
+                Marshal.StructureToPtr(mmi, m.LParam, true);
+                return;
+            }
+            default:
+                base.WndProc(ref m);
+                return;
+        }
+    }
+
+    private int HitTestEdges()
+    {
+        var pos = GetMessagePos();
+        var x = (short)(pos & 0xFFFF);
+        var y = (short)((pos >> 16) & 0xFFFF);
+        var r = Bounds;
+        const int edge = 7;
+        var left = x >= r.Left && x <= r.Left + edge;
+        var right = x >= r.Right - edge && x <= r.Right;
+        var top = y >= r.Top && y <= r.Top + edge;
+        var bottom = y >= r.Bottom - edge && y <= r.Bottom;
+        if (top && left) return HTTOPLEFT;
+        if (top && right) return HTTOPRIGHT;
+        if (bottom && left) return HTBOTTOMLEFT;
+        if (bottom && right) return HTBOTTOMRIGHT;
+        if (left) return HTLEFT;
+        if (right) return HTRIGHT;
+        if (top) return HTTOP;
+        if (bottom) return HTBOTTOM;
+        return HTCLIENT;
+    }
+
+    private void UpdateRegion()
+    {
+        if (WindowState == FormWindowState.Maximized)
+            Region = new Region(new Rectangle(0, 0, Width, Height));
+        else
+            Region = Theme.RoundedRegion(new Rectangle(0, 0, Width, Height), Theme.WindowRadius);
+    }
+
+    // ======================= UI =======================
+
     private void BuildUi()
     {
         _root.Dock = DockStyle.Fill;
@@ -77,78 +190,71 @@ public sealed class MainForm : Form
         _root.RowCount = 5;
         _root.BackColor = Theme.Bg;
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 86));
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));   // custom header
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));   // status card
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // profile list
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));    // log
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));   // footer
 
-        // ---------- Header ----------
-        var header = new TableLayoutPanel
+        // ---------- Custom title bar (replaces the standard Windows caption) ----------
+        _bar = new CustomTitleBar(this, "RDP Bot Manager") { Dock = DockStyle.Fill, Margin = Padding.Empty };
+
+        var summaryPill = new RoundedPanel
         {
-            Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            BackColor = Theme.Bg,
-            Padding = new Padding(20, 12, 20, 0)
+            Radius = 12,
+            BorderThickness = 1,
+            BorderColor = Theme.Border,
+            ShadowDepth = 0,
+            BackColor = Theme.Surface,
+            Width = 200,
+            Height = 26
         };
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320));
-        header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-        var titlePanel = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-        titlePanel.Controls.Add(new Label
-        {
-            Text = "Isolated RDP sessions for Roblox Bee Swarm Simulator + Natro Macro",
-            Font = Theme.Small,
-            ForeColor = Theme.Muted,
-            AutoSize = true,
-            Location = new Point(2, 38)
-        });
-        titlePanel.Controls.Add(new Label
-        {
-            Text = "RDP Bot Manager",
-            Font = Theme.H1,
-            ForeColor = Theme.Text,
-            AutoSize = true,
-            Location = new Point(0, 6)
-        });
-
         _summary.Dock = DockStyle.Fill;
-        _summary.TextAlign = ContentAlignment.MiddleRight;
+        _summary.TextAlign = ContentAlignment.MiddleCenter;
+        _summary.AutoEllipsis = true;
         _summary.Font = Theme.Small;
         _summary.ForeColor = Theme.Muted;
         _summary.Text = "Profiles: 0";
+        summaryPill.Controls.Add(_summary);
+        _bar.SetRightContent(summaryPill);
 
-        header.Controls.Add(titlePanel, 0, 0);
-        header.Controls.Add(_summary, 1, 0);
-
-        // ---------- Multi-session status ----------
+        // ---------- Multi-session status card ----------
         var statusHost = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
-            Padding = new Padding(16, 0, 16, 10)
+            Margin = Padding.Empty,
+            Padding = new Padding(16, 4, 16, 12)
         };
 
-        var statusPanel = new TableLayoutPanel
+        var statusCard = new RoundedPanel
+        {
+            Dock = DockStyle.Fill,
+            Radius = 14,
+            BorderThickness = 1,
+            BorderColor = Theme.Border,
+            ShadowDepth = 6,
+            BackColor = Theme.Surface,
+            Padding = new Padding(18, 14, 18, 16)
+        };
+
+        var statusLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = Theme.Surface,
-            Padding = new Padding(18, 0, 18, 0)
+            BackColor = Color.Transparent
         };
-        statusPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        statusPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 206));
-        statusPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+        statusLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        var statusText = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
-        _statusTitle.SetBounds(0, 16, 500, 26);
+        var statusText = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = Padding.Empty };
+        _statusTitle.SetBounds(0, 0, 500, 24);
         _statusTitle.Font = Theme.H2;
         _statusTitle.ForeColor = Theme.Amber;
         _statusTitle.Text = "●  Checking...";
-        _statusDetails.SetBounds(0, 44, 500, 20);
+        _statusDetails.SetBounds(0, 25, 500, 19);
         _statusDetails.Font = Theme.Small;
         _statusDetails.ForeColor = Theme.Muted;
         _statusDetails.AutoEllipsis = true;
@@ -162,18 +268,20 @@ public sealed class MainForm : Form
         };
 
         _fixButton.Dock = DockStyle.Fill;
-        _fixButton.Margin = new Padding(0, 20, 0, 20);
+        _fixButton.Margin = new Padding(0, 4, 0, 4);
 
-        statusPanel.Controls.Add(statusText, 0, 0);
-        statusPanel.Controls.Add(_fixButton, 1, 0);
-        statusHost.Controls.Add(statusPanel);
+        statusLayout.Controls.Add(statusText, 0, 0);
+        statusLayout.Controls.Add(_fixButton, 1, 0);
+        statusCard.Controls.Add(statusLayout);
+        statusHost.Controls.Add(statusCard);
 
         // ---------- Profile list ----------
         var listHost = new Panel
         {
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
-            Padding = new Padding(16, 10, 16, 6)
+            Margin = Padding.Empty,
+            Padding = new Padding(16, 6, 16, 6)
         };
         _list.Dock = DockStyle.Fill;
         _list.FlowDirection = FlowDirection.TopDown;
@@ -184,14 +292,19 @@ public sealed class MainForm : Form
 
         // ---------- Log ----------
         _logPanel.Dock = DockStyle.Fill;
-        _logPanel.BackColor = Theme.Bg;
-        _logPanel.Padding = new Padding(16, 0, 16, 8);
+        _logPanel.Margin = Padding.Empty;
+        _logPanel.Radius = 10;
+        _logPanel.BorderThickness = 1;
+        _logPanel.BorderColor = Theme.Border;
+        _logPanel.ShadowDepth = 0;
+        _logPanel.BackColor = Theme.Surface;
+        _logPanel.Padding = new Padding(1);
         _logPanel.Visible = false;
         _logBox.Dock = DockStyle.Fill;
         _logBox.Multiline = true;
         _logBox.ReadOnly = true;
         _logBox.ScrollBars = ScrollBars.Vertical;
-        _logBox.BorderStyle = BorderStyle.FixedSingle;
+        _logBox.BorderStyle = BorderStyle.None;
         _logBox.BackColor = Theme.Surface;
         _logBox.ForeColor = Theme.Muted;
         _logBox.Font = Theme.Mono;
@@ -202,7 +315,8 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
-            Padding = new Padding(16, 14, 16, 14)
+            Margin = Padding.Empty,
+            Padding = new Padding(16, 15, 16, 15)
         };
         var footer = new TableLayoutPanel
         {
@@ -222,6 +336,7 @@ public sealed class MainForm : Form
             WrapContents = false,
             BackColor = Color.Transparent
         };
+        _addButton.Margin = Padding.Empty;
         footerButtons.Controls.Add(_addButton);
         footerButtons.Controls.Add(_settingsButton);
         footerButtons.Controls.Add(_folderButton);
@@ -234,7 +349,7 @@ public sealed class MainForm : Form
         footer.Controls.Add(_logButton, 1, 0);
         footerHost.Controls.Add(footer);
 
-        _root.Controls.Add(header, 0, 0);
+        _root.Controls.Add(_bar, 0, 0);
         _root.Controls.Add(statusHost, 0, 1);
         _root.Controls.Add(listHost, 0, 2);
         _root.Controls.Add(_logPanel, 0, 3);
@@ -295,6 +410,20 @@ public sealed class MainForm : Form
         _list.ResumeLayout();
         ResizeRows();
         RefreshSessionStates();
+        AnimateRowsIn();
+    }
+
+    private void AnimateRowsIn()
+    {
+        // Staggered entrance: each card grows from 0 with a small delay (principle 3).
+        for (var i = 0; i < _rows.Count; i++)
+        {
+            var row = _rows[i];
+            var target = row.Height;
+            row.Height = 0;
+            var delay = i * Motion.Stagger;
+            Motion.Tween(0, target, Motion.Base, Ease.Out, v => row.Height = (int)Math.Round(v), null, delay);
+        }
     }
 
     private void ResizeRows()
@@ -412,6 +541,7 @@ public sealed class MainForm : Form
             _store.Save();
             RebuildRows();
             AppendLog($"Added profile {profile.Username} -> {profile.Host}");
+            FlashSuccess(_addButton, "✓  Added");
         }
         catch (Exception ex)
         {
@@ -642,6 +772,7 @@ public sealed class MainForm : Form
             AppendLog("Done: " + info.Details);
             MessageBox.Show(this, info.Details, "Multi-session enabled",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+            FlashSuccess(_fixButton, "✓  Enabled");
         }
         catch (Exception ex)
         {
@@ -674,6 +805,7 @@ public sealed class MainForm : Form
             _multi = info;
             ApplyStatus(info);
             AppendLog("Done: " + info.Details);
+            FlashSuccess(_fixButton, "✓  Updated");
         }
         catch (Exception ex)
         {
@@ -743,6 +875,21 @@ public sealed class MainForm : Form
     {
         if (_logBox.TextLength > 160_000) _logBox.Clear();
         _logBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {text}{Environment.NewLine}");
+    }
+
+    /// <summary>Brief success feedback on a button (Secondary action).</summary>
+    private void FlashSuccess(RoundedButton button, string okText)
+    {
+        var restore = button.Text;
+        button.Text = okText;
+        var t = new System.Windows.Forms.Timer { Interval = 1800 };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            t.Dispose();
+            button.Text = restore;
+        };
+        t.Start();
     }
 
     private void ShowError(string title, Exception ex)

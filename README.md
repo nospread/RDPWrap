@@ -6,9 +6,11 @@ RDP Bot Manager is built mainly for **Roblox Bee Swarm Simulator** farming with
 **Natro Macro**. It gives every bot its own Windows desktop, so several accounts can
 run at the same time without interfering with each other.
 
-[Download the latest release](https://github.com/nospread/RDPWrap/releases/latest)
+Modern dark interface with a custom title bar, rounded cards, and iOS-style switches.
 
 ![RDP Bot Manager](docs/screenshot.png)
+
+[Download the latest release](https://github.com/nospread/RDPWrap/releases/latest)
 
 ## Quick start
 

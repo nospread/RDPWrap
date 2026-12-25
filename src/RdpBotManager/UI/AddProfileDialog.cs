@@ -1,149 +1,136 @@
+using System.Drawing;
 using RdpBotManager.Core;
 
 namespace RdpBotManager.UI;
 
 /// <summary>Dialog for creating a new profile and local Windows account.</summary>
-public sealed class AddProfileDialog : Form
+public sealed class AddProfileDialog : ModernDialog
 {
     private readonly TextBox _username = new();
     private readonly TextBox _display = new();
     private readonly TextBox _password = new();
-    private readonly CheckBox _showPassword = new();
-    private readonly Button _ok;
+    private readonly ToggleSwitch _showPassword = new();
+    private readonly RoundedButton _ok;
 
     public string Username => _username.Text.Trim();
     public string DisplayName => string.IsNullOrWhiteSpace(_display.Text) ? Username : _display.Text.Trim();
     public string Password => _password.Text;
 
-    public AddProfileDialog(string suggestedUsername)
+    public AddProfileDialog(string suggestedUsername) : base("New profile")
     {
-        Text = "New profile";
-        ClientSize = new Size(478, 402);
-        FormBorderStyle = FormBorderStyle.FixedDialog;
-        StartPosition = FormStartPosition.CenterParent;
-        MaximizeBox = false;
-        MinimizeBox = false;
-        ShowInTaskbar = false;
-        BackColor = Theme.Bg;
-        ForeColor = Theme.Text;
-        Font = Theme.Body;
-        AutoScaleMode = AutoScaleMode.Dpi;
+        ClientSize = new Size(520, 470);
+        var c = Content;
 
-        var title = new Label
-        {
-            Text = "New profile",
-            Font = Theme.H1,
-            ForeColor = Theme.Text,
-            AutoSize = true,
-            Location = new Point(20, 16)
-        };
-
-        var subtitle = new Label
+        c.Controls.Add(new Label
         {
             Text = "A local Windows account will be created and added\nto the \"Remote Desktop Users\" group.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = false,
-            Size = new Size(438, 34),
-            Location = new Point(22, 50)
-        };
+            UseMnemonic = false,
+            Size = new Size(476, 34),
+            Location = new Point(22, 10)
+        });
 
-        var userLabel = MakeLabel("Username", 96);
-        _username.SetBounds(20, 116, 300, 26);
+        c.Controls.Add(MakeLabel("Username", 62));
         _username.Text = suggestedUsername;
-        _username.BackColor = Theme.SurfaceAlt;
-        _username.ForeColor = Theme.Text;
-        _username.BorderStyle = BorderStyle.FixedSingle;
-        _username.Font = Theme.Body;
-
-        var userHint = new Label
+        c.Controls.Add(new FieldHost(_username, 300, 28) { Location = new Point(20, 80) });
+        c.Controls.Add(new Label
         {
             Text = "e.g. RobloxBot_1",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = true,
-            Location = new Point(330, 120)
-        };
+            UseMnemonic = false,
+            Location = new Point(330, 86),
+            BackColor = Color.Transparent
+        });
 
-        var displayLabel = MakeLabel("Display name (optional)", 152);
-        _display.SetBounds(20, 172, 438, 26);
-        _display.BackColor = Theme.SurfaceAlt;
-        _display.ForeColor = Theme.Text;
-        _display.BorderStyle = BorderStyle.FixedSingle;
-        _display.Font = Theme.Body;
+        c.Controls.Add(MakeLabel("Display name (optional)", 120));
+        c.Controls.Add(new FieldHost(_display, 476, 28) { Location = new Point(20, 138) });
 
-        var passwordLabel = MakeLabel("Password", 208);
-        _password.SetBounds(20, 228, 300, 26);
+        c.Controls.Add(MakeLabel("Password", 176));
         _password.UseSystemPasswordChar = true;
-        _password.BackColor = Theme.SurfaceAlt;
-        _password.ForeColor = Theme.Text;
-        _password.BorderStyle = BorderStyle.FixedSingle;
-        _password.Font = Theme.Body;
+        c.Controls.Add(new FieldHost(_password, 300, 28) { Location = new Point(20, 194) });
 
-        var generate = Theme.Button("Generate", width: 126, height: 26);
-        generate.SetBounds(330, 227, 126, 28);
+        var generate = Theme.Button("Generate", width: 126, height: 28);
+        generate.SetBounds(330, 193, 126, 28);
         generate.Click += (_, _) => _password.Text = UserManager.GeneratePassword();
+        c.Controls.Add(generate);
 
-        _showPassword.SetBounds(20, 262, 200, 22);
-        _showPassword.Text = "Show password";
-        _showPassword.ForeColor = Theme.Muted;
-        _showPassword.Font = Theme.Small;
+        var showLabel = new Label
+        {
+            Text = "Show password",
+            Font = Theme.Small,
+            ForeColor = Theme.Muted,
+            AutoSize = true,
+            UseMnemonic = false,
+            Location = new Point(22, 242),
+            BackColor = Color.Transparent
+        };
+        _showPassword.SetChecked(false, animate: false);
+        _showPassword.Location = new Point(452, 238);
         _showPassword.CheckedChanged += (_, _) => _password.UseSystemPasswordChar = !_showPassword.Checked;
+        c.Controls.Add(showLabel);
+        c.Controls.Add(_showPassword);
 
-        var note = new Label
+        c.Controls.Add(new Label
         {
             Text = "The password is stored in config.json encrypted with DPAPI\nand is tied to the current Windows account.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
             AutoSize = false,
-            Size = new Size(438, 34),
-            Location = new Point(22, 292)
-        };
+            UseMnemonic = false,
+            Size = new Size(476, 34),
+            Location = new Point(22, 276)
+        });
 
         _ok = Theme.Button("Create", primary: true, width: 140, height: 36);
-        _ok.SetBounds(190, 348, 140, 36);
+        _ok.SetBounds(242, 372, 140, 36);
         _ok.Click += (_, _) => Confirm();
 
         var cancel = Theme.Button("Cancel", width: 110, height: 36);
-        cancel.SetBounds(342, 348, 110, 36);
+        cancel.SetBounds(388, 372, 110, 36);
         cancel.DialogResult = DialogResult.Cancel;
 
         AcceptButton = _ok;
         CancelButton = cancel;
-
-        Controls.AddRange(new Control[]
-        {
-            title, subtitle, userLabel, _username, userHint, displayLabel, _display,
-            passwordLabel, _password, generate, _showPassword, note, _ok, cancel
-        });
+        c.Controls.Add(_ok);
+        c.Controls.Add(cancel);
     }
 
     private static Label MakeLabel(string text, int top) => new()
     {
         Text = text,
         Font = Theme.Small,
-        ForeColor = Theme.Muted,
+        ForeColor = Theme.Text,
         AutoSize = true,
-        Location = new Point(22, top)
+        UseMnemonic = false,
+        Location = new Point(22, top),
+        BackColor = Color.Transparent
     };
 
     private void Confirm()
     {
         if (!UserManager.ValidateUsername(Username, out var error))
         {
-            MessageBox.Show(this, error, "Invalid username", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            _username.Focus();
+            Fail(error, _username);
             return;
         }
 
         if (Password.Length < 8)
         {
-            MessageBox.Show(this, "The password must be at least 8 characters long.", "Weak password",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            _password.Focus();
+            Fail("The password must be at least 8 characters long.", _password);
             return;
         }
 
         DialogResult = DialogResult.OK;
+    }
+
+    private void Fail(string message, Control target)
+    {
+        MessageBox.Show(this, message, "Invalid input", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        if (target.Parent is Control host) Motion.Shake(host);
+        (target.Parent as FieldHost)?.Inner.Focus();
     }
 }
