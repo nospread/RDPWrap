@@ -11,7 +11,9 @@ internal static class Program
         if (args.Any(a => string.Equals(a, "--selftest", StringComparison.OrdinalIgnoreCase)))
             return SelfTest.Run();
 
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        // The interface is fixed at 100% (see UI/Ui.cs): keep pixel metrics stable
+        // instead of letting WinForms auto-scale controls on different displays.
+        Application.SetHighDpiMode(HighDpiMode.SystemAware);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 

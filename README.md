@@ -50,7 +50,8 @@ Modern dark interface with a custom title bar, rounded cards, and iOS-style swit
 | Problem | What to do |
 |---|---|
 | Multi-session is not enabled | Click **Enable multi-session**. If it still fails, click **Update INI**. |
-| Stopped working after a Windows update | Click **Update INI**, then **Check**. Version 1.2.0 bundles a patch for termsrv `10.0.26100.10248` (Dec 2026 update), which the upstream ini did not have yet; **Update INI** applies it automatically. |
+| Stopped working after a Windows update | Click **Update INI**, then **Check**. Version 1.2.1 bundles a patch for termsrv `10.0.26100.10248` (Dec 2026 update), which the upstream ini did not have yet; **Update INI** applies it automatically. |
+| RDP asks for the password on Start | Make sure the profile password was saved from **Add profile**; **Start** now signs in automatically with the saved password on the same Windows account and PC. |
 | Roblox is not installed in the RDP window | Install it inside that RDP session. Each bot has its own Windows desktop. |
 | Natro stops when the window is minimized | Keep **Performance mode** on and **minimize** the RDP window instead of closing it. |
 | Access denied | Close the app and run `RdpBotManager.exe` as administrator. |
@@ -59,6 +60,8 @@ Modern dark interface with a custom title bar, rounded cards, and iOS-style swit
 ## Important
 
 - **Minimize, do not close** the RDP window. Closing it disconnects the bot.
+- **Start** signs in with the saved profile password automatically. The password
+  is protected with Windows DPAPI for the current Windows account and PC.
 - If `config.json` is lost, profiles are restored from `profiles/*.rdp` on startup.
   Enter the bot password once if asked.
 - Upgrading from 1.1.0 updates the old 1280x720 or 1024x576 default resolution

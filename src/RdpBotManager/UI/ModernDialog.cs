@@ -1,29 +1,32 @@
 using System.Drawing;
-using System.Runtime.InteropServices;
 
 namespace RdpBotManager.UI;
 
 /// <summary>
 /// Borderless rounded modal with a custom title bar, native drop shadow
 /// and an entrance animation (fade + scale from the center — origin awareness).
+/// Layout is scaled explicitly through <see cref="Ui"/>, so WinForms auto-scaling
+/// is disabled to keep custom-painted controls aligned with native fields.
 /// </summary>
 public class ModernDialog : Form
 {
     protected Panel Content { get; }
     private readonly CustomTitleBar _bar;
+    private Tween? _openTween;
 
     public ModernDialog(string title, bool showMinimize = false, bool showMaximize = false)
     {
+        AutoScaleMode = AutoScaleMode.None;
         Text = title;
         FormBorderStyle = FormBorderStyle.None;
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.Body;
-        AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterParent;
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
+        DoubleBuffered = true;
 
         _bar = new CustomTitleBar(this, title, showMinimize, showMaximize);
         Content = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Bg };
@@ -59,7 +62,9 @@ public class ModernDialog : Form
         }
 
         Opacity = 0;
-        Motion.Tween(0, 1, Motion.Slow, Ease.Out, v =>
+        ApplyScale(0);
+        _openTween?.Dispose();
+        _openTween = Motion.Tween(0, 1, Motion.Slow, Ease.Out, v =>
         {
             Opacity = v;
             ApplyScale(v);
@@ -67,7 +72,18 @@ public class ModernDialog : Form
         {
             Opacity = 1;
             UpdateRegion();
+            _openTween = null;
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _openTween?.Dispose();
+            _openTween = null;
+        }
+        base.Dispose(disposing);
     }
 
     private void ApplyScale(double t)
@@ -77,11 +93,16 @@ public class ModernDialog : Form
         var h = (int)Math.Round(ClientSize.Height * scale);
         var x = (ClientSize.Width - w) / 2;
         var y = (ClientSize.Height - h) / 2;
-        Region = Theme.RoundedRegion(new Rectangle(x, y, w, h), Theme.WindowRadius);
+        SetRegion(new Rectangle(x, y, w, h));
     }
 
-    private void UpdateRegion()
+    private void UpdateRegion() => SetRegion(new Rectangle(0, 0, ClientSize.Width, ClientSize.Height));
+
+    private void SetRegion(Rectangle bounds)
     {
-        Region = Theme.RoundedRegion(new Rectangle(0, 0, ClientSize.Width, ClientSize.Height), Theme.WindowRadius);
+        Region? oldRegion = null;
+        if (Region != null) oldRegion = Region;
+        Region = Theme.RoundedRegion(bounds, Ui.S(Theme.WindowRadius));
+        oldRegion?.Dispose();
     }
 }

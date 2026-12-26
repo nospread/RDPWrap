@@ -1,3 +1,5 @@
+using System.Drawing;
+
 namespace RdpBotManager.UI;
 
 /// <summary>Password prompt used when DPAPI cannot decrypt the saved password (another machine/user).</summary>
@@ -9,7 +11,7 @@ public sealed class PasswordDialog : ModernDialog
 
     public PasswordDialog(string username) : base($"Password for {username}")
     {
-        ClientSize = new Size(480, 280);
+        ClientSize = Ui.Size(440, 228);
         var c = Content;
 
         c.Controls.Add(new Label
@@ -17,23 +19,25 @@ public sealed class PasswordDialog : ModernDialog
             Text = "The saved password cannot be decrypted on this machine.\nEnter the Windows account password.",
             Font = Theme.Small,
             ForeColor = Theme.Muted,
-            AutoSize = false,
+            AutoSize = true,
             UseMnemonic = false,
-            Size = new Size(436, 34),
-            Location = new Point(22, 12)
+            MaximumSize = Ui.Size(400, 0),
+            Location = Ui.Point(22, 14)
         });
 
         _password.UseSystemPasswordChar = true;
-        c.Controls.Add(new FieldHost(_password, 436, 28) { Location = new Point(20, 56) });
+        _password.AccessibleName = "Password";
+        c.Controls.Add(new FieldHost(_password, 400, 32) { Location = Ui.Point(20, 56) });
 
-        var ok = Theme.Button("Start", primary: true, width: 140, height: 36);
-        ok.SetBounds(202, 180, 140, 36);
+        var ok = Theme.Button("Start", primary: true, width: 88, height: 32);
+        ok.Location = Ui.Point(332, 136);
         ok.Click += (_, _) =>
         {
             if (_password.Text.Length == 0)
             {
                 if (_password.Parent is Control host) Motion.Shake(host);
-                MessageBox.Show(this, "Enter a password.", "Password", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Enter the account password.", "Password Required",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _password.Focus();
                 return;
             }
@@ -41,8 +45,8 @@ public sealed class PasswordDialog : ModernDialog
             DialogResult = DialogResult.OK;
         };
 
-        var cancel = Theme.Button("Cancel", width: 110, height: 36);
-        cancel.SetBounds(348, 180, 110, 36);
+        var cancel = Theme.Button("Cancel", width: 84, height: 32);
+        cancel.Location = Ui.Point(240, 136);
         cancel.DialogResult = DialogResult.Cancel;
 
         AcceptButton = ok;

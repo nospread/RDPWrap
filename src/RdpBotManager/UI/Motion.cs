@@ -42,16 +42,25 @@ internal static class Motion
         _ => t
     };
 
-    /// <summary>Horizontal shake used for validation errors (Exaggeration), ~350ms.</summary>
+    /// <summary>
+    /// Horizontal shake used for validation errors (Exaggeration), ~350ms.
+    /// Only leaf fields (absolutely positioned in a plain panel) are shaken, so the
+    /// offset is a visual translateX with no sibling reflow.
+    /// </summary>
     public static void Shake(Control c)
     {
         if (Reduced || c is null) return;
         var original = c.Location;
+        var amplitude = Ui.S(8f);
         Tween(0, 1, 350, Ease.Out, v =>
         {
-            var dx = 8 * Math.Sin(v * Math.PI * 4) * (1 - v);
+            if (c.IsDisposed) return;
+            var dx = amplitude * Math.Sin(v * Math.PI * 4) * (1 - v);
             c.Location = new Point(original.X + (int)Math.Round(dx), original.Y);
-        }, () => c.Location = original);
+        }, () =>
+        {
+            if (!c.IsDisposed) c.Location = original;
+        });
     }
 
     private static double Bezier(double x, double p1x, double p1y, double p2x, double p2y)

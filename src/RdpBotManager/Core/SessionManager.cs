@@ -81,10 +81,10 @@ public static class SessionManager
     /// </summary>
     public static void Launch(BotProfile profile, string password, AppSettings settings)
     {
-        var rdpPath = RdpFileWriter.Write(profile, settings);
+        var rdpPath = RdpFileWriter.Write(profile, settings, password);
 
         var target = $"TERMSRV/{profile.Host}";
-        var user = $".\\{profile.Username}";
+        var user = CredentialStore.QualifiedUserName(profile.Username);
         if (!CredentialStore.Store(target, user, password))
             throw new InvalidOperationException("Could not save credentials to Credential Manager.");
 
@@ -149,6 +149,12 @@ internal static class CredentialStore
 
     [DllImport("advapi32.dll", EntryPoint = "CredDeleteW", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CredDelete(string target, uint type, uint flags);
+
+    public static string QualifiedUserName(string username)
+    {
+        var name = username.Trim();
+        return name.Contains('\\') ? name : $"{Environment.MachineName}\\{name}";
+    }
 
     public static bool Store(string target, string userName, string password)
     {

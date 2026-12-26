@@ -35,23 +35,23 @@ public sealed class MainForm : Form
     {
         _store = store;
 
+        AutoScaleMode = AutoScaleMode.None;
         Text = "RDP Bot Manager";
-        ClientSize = new Size(980, 664);
-        MinimumSize = new Size(880, 600);
+        ClientSize = Ui.Size(960, 640);
+        MinimumSize = Ui.Size(840, 560);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.None; // custom header instead of the standard Windows one
         BackColor = Theme.Bg;
         ForeColor = Theme.Text;
         Font = Theme.Body;
-        AutoScaleMode = AutoScaleMode.Dpi;
         DoubleBuffered = true;
 
-        _fixButton = Theme.Button("Check", primary: true, width: 190, height: 38);
-        _addButton = Theme.Button("+  Add profile", primary: true, width: 196, height: 36);
-        _settingsButton = Theme.Button("Settings", width: 120, height: 36);
-        _folderButton = Theme.Button("Folder", width: 96, height: 36);
-        _iniButton = Theme.Button("Update INI", width: 128, height: 36);
-        _logButton = Theme.Button("Log", width: 116, height: 36);
+        _fixButton = Theme.Button("Check", primary: false, width: 140, height: 32);
+        _addButton = Theme.Button("Add Profile", primary: true, width: 104, height: 32);
+        _settingsButton = Theme.Button("Settings", width: 80, height: 32);
+        _folderButton = Theme.Button("Folder", width: 68, height: 32);
+        _iniButton = Theme.Button("Update INI", width: 96, height: 32);
+        _logButton = Theme.Button("Log", width: 64, height: 32);
 
         BuildUi();
         WireEvents();
@@ -157,7 +157,7 @@ public sealed class MainForm : Form
         var x = (short)(pos & 0xFFFF);
         var y = (short)((pos >> 16) & 0xFFFF);
         var r = Bounds;
-        const int edge = 7;
+        var edge = Ui.S(7);
         var left = x >= r.Left && x <= r.Left + edge;
         var right = x >= r.Right - edge && x <= r.Right;
         var top = y >= r.Top && y <= r.Top + edge;
@@ -178,7 +178,7 @@ public sealed class MainForm : Form
         if (WindowState == FormWindowState.Maximized)
             Region = new Region(new Rectangle(0, 0, Width, Height));
         else
-            Region = Theme.RoundedRegion(new Rectangle(0, 0, Width, Height), Theme.WindowRadius);
+            Region = Theme.RoundedRegion(new Rectangle(0, 0, Width, Height), Ui.S(Theme.WindowRadius));
     }
 
     // ======================= UI =======================
@@ -190,11 +190,11 @@ public sealed class MainForm : Form
         _root.RowCount = 5;
         _root.BackColor = Theme.Bg;
         _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));   // custom header
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));   // status card
-        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));   // profile list
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));    // log
-        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));   // footer
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, Ui.S(40)));   // custom header
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, Ui.S(84)));   // status card
+        _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));         // profile list
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));          // log
+        _root.RowStyles.Add(new RowStyle(SizeType.Absolute, Ui.S(56)));   // footer
 
         // ---------- Custom title bar (replaces the standard Windows caption) ----------
         _bar = new CustomTitleBar(this, "RDP Bot Manager") { Dock = DockStyle.Fill, Margin = Padding.Empty };
@@ -206,14 +206,16 @@ public sealed class MainForm : Form
             BorderColor = Theme.Border,
             ShadowDepth = 0,
             BackColor = Theme.Surface,
-            Width = 200,
-            Height = 26
+            Width = Ui.S(188),
+            Height = Ui.S(24)
         };
         _summary.Dock = DockStyle.Fill;
         _summary.TextAlign = ContentAlignment.MiddleCenter;
         _summary.AutoEllipsis = true;
+        _summary.UseMnemonic = false;
         _summary.Font = Theme.Small;
         _summary.ForeColor = Theme.Muted;
+        _summary.BackColor = Color.Transparent;
         _summary.Text = "Profiles: 0";
         summaryPill.Controls.Add(_summary);
         _bar.SetRightContent(summaryPill);
@@ -224,40 +226,44 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
             Margin = Padding.Empty,
-            Padding = new Padding(16, 4, 16, 12)
+            Padding = Ui.Pad(16, 2, 16, 8)
         };
 
         var statusCard = new RoundedPanel
         {
             Dock = DockStyle.Fill,
-            Radius = 14,
+            Radius = Theme.CardRadius,
             BorderThickness = 1,
             BorderColor = Theme.Border,
-            ShadowDepth = 6,
-            BackColor = Theme.Surface,
-            Padding = new Padding(18, 14, 18, 16)
+            ShadowDepth = 8,
+            BackColor = Theme.Surface
         };
 
         var statusLayout = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
         statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 200));
+        statusLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Ui.S(168)));
         statusLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var statusText = new Panel { Dock = DockStyle.Fill, BackColor = Color.Transparent, Margin = Padding.Empty };
-        _statusTitle.SetBounds(0, 0, 500, 24);
+        _statusTitle.SetBounds(Ui.S(0), Ui.S(1), Ui.S(500), Ui.S(22));
         _statusTitle.Font = Theme.H2;
         _statusTitle.ForeColor = Theme.Amber;
-        _statusTitle.Text = "●  Checking...";
-        _statusDetails.SetBounds(0, 25, 500, 19);
+        _statusTitle.UseMnemonic = false;
+        _statusTitle.TextAlign = ContentAlignment.MiddleLeft;
+        _statusTitle.Text = "●  Checking…";
+        _statusDetails.SetBounds(Ui.S(0), Ui.S(23), Ui.S(500), Ui.S(17));
         _statusDetails.Font = Theme.Small;
         _statusDetails.ForeColor = Theme.Muted;
         _statusDetails.AutoEllipsis = true;
+        _statusDetails.UseMnemonic = false;
+        _statusDetails.TextAlign = ContentAlignment.MiddleLeft;
         _statusDetails.Text = "Detecting RDP Wrapper...";
         statusText.Controls.Add(_statusDetails);
         statusText.Controls.Add(_statusTitle);
@@ -267,13 +273,25 @@ public sealed class MainForm : Form
             _statusDetails.Width = statusText.ClientSize.Width;
         };
 
-        _fixButton.Dock = DockStyle.Fill;
-        _fixButton.Margin = new Padding(0, 4, 0, 4);
+        _fixButton.Anchor = AnchorStyles.None;
+        _fixButton.Margin = Padding.Empty;
 
         statusLayout.Controls.Add(statusText, 0, 0);
         statusLayout.Controls.Add(_fixButton, 1, 0);
         statusCard.Controls.Add(statusLayout);
         statusHost.Controls.Add(statusCard);
+
+        void LayoutStatus()
+        {
+            var depth = Ui.S(8);
+            statusLayout.SetBounds(
+                Ui.S(16),
+                Ui.S(10),
+                Math.Max(1, statusCard.Width - Ui.S(32)),
+                Math.Max(1, statusCard.Height - depth - Ui.S(20)));
+        }
+        statusCard.Resize += (_, _) => LayoutStatus();
+        LayoutStatus();
 
         // ---------- Profile list ----------
         var listHost = new Panel
@@ -281,24 +299,26 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
             Margin = Padding.Empty,
-            Padding = new Padding(16, 6, 16, 6)
+            Padding = Ui.Pad(16, 4, 16, 2)
         };
         _list.Dock = DockStyle.Fill;
         _list.FlowDirection = FlowDirection.TopDown;
         _list.WrapContents = false;
         _list.AutoScroll = true;
         _list.BackColor = Theme.Bg;
+        _list.Padding = Padding.Empty;
+        _list.Margin = Padding.Empty;
         listHost.Controls.Add(_list);
 
         // ---------- Log ----------
         _logPanel.Dock = DockStyle.Fill;
-        _logPanel.Margin = Padding.Empty;
+        _logPanel.Margin = Ui.Pad(16, 7, 16, 5);
         _logPanel.Radius = 10;
         _logPanel.BorderThickness = 1;
         _logPanel.BorderColor = Theme.Border;
         _logPanel.ShadowDepth = 0;
         _logPanel.BackColor = Theme.Surface;
-        _logPanel.Padding = new Padding(1);
+        _logPanel.Padding = Ui.Pad(12, 8, 6, 8);
         _logPanel.Visible = false;
         _logBox.Dock = DockStyle.Fill;
         _logBox.Multiline = true;
@@ -316,17 +336,24 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             BackColor = Theme.Bg,
             Margin = Padding.Empty,
-            Padding = new Padding(16, 15, 16, 15)
+            Padding = Ui.Pad(16, 12, 16, 12)
+        };
+        footerHost.Paint += (_, e) =>
+        {
+            using var pen = new Pen(Theme.Border, 1f);
+            e.Graphics.DrawLine(pen, 0, 0, footerHost.Width, 0);
         };
         var footer = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 2,
             RowCount = 1,
-            BackColor = Theme.Bg
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 122));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, Ui.S(96)));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
         var footerButtons = new FlowLayoutPanel
@@ -334,16 +361,21 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
-            BackColor = Color.Transparent
+            BackColor = Color.Transparent,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty
         };
-        _addButton.Margin = Padding.Empty;
+        _addButton.Margin = Ui.Pad(0, 0, 8, 0);
+        _settingsButton.Margin = Ui.Pad(0, 0, 8, 0);
+        _folderButton.Margin = Ui.Pad(0, 0, 8, 0);
+        _iniButton.Margin = Padding.Empty;
         footerButtons.Controls.Add(_addButton);
         footerButtons.Controls.Add(_settingsButton);
         footerButtons.Controls.Add(_folderButton);
         footerButtons.Controls.Add(_iniButton);
 
         _logButton.Dock = DockStyle.Fill;
-        _logButton.Margin = new Padding(6, 0, 0, 0);
+        _logButton.Margin = Ui.Pad(8, 0, 0, 0);
 
         footer.Controls.Add(footerButtons, 0, 0);
         footer.Controls.Add(_logButton, 1, 0);
@@ -383,14 +415,14 @@ public sealed class MainForm : Form
         {
             _emptyLabel = new Label
             {
-                Text = "No profiles yet.\nClick \"Add profile\" to create your first bot.",
+                Text = "No profiles yet\nAdd a profile to launch an isolated RDP session.",
                 Font = Theme.Body,
                 ForeColor = Theme.Muted,
                 TextAlign = ContentAlignment.MiddleCenter,
                 AutoSize = false,
-                Height = 90,
-                Width = Math.Max(600, _list.ClientSize.Width - 6),
-                Margin = new Padding(0, 36, 0, 0)
+                Height = Math.Max(Ui.S(64), _list.Height),
+                Width = Math.Max(Ui.S(600), _list.Width),
+                Margin = Padding.Empty
             };
             _list.Controls.Add(_emptyLabel);
         }
@@ -410,29 +442,27 @@ public sealed class MainForm : Form
         _list.ResumeLayout();
         ResizeRows();
         RefreshSessionStates();
-        AnimateRowsIn();
-    }
-
-    private void AnimateRowsIn()
-    {
-        // Staggered entrance: each card grows from 0 with a small delay (principle 3).
-        for (var i = 0; i < _rows.Count; i++)
-        {
-            var row = _rows[i];
-            var target = row.Height;
-            row.Height = 0;
-            var delay = i * Motion.Stagger;
-            Motion.Tween(0, target, Motion.Base, Ease.Out, v => row.Height = (int)Math.Round(v), null, delay);
-        }
     }
 
     private void ResizeRows()
     {
-        var width = Math.Max(600, _list.ClientSize.Width - 4);
+        // FlowLayoutPanel's auto-scrollbar is 17 px wide; size rows to the
+        // viewport so the native vertical bar never triggers a horizontal bar.
+        if (_emptyLabel != null)
+            _emptyLabel.Height = Math.Max(Ui.S(64), _list.Height);
+        var contentHeight = _rows.Sum(row => row.Height + row.Margin.Vertical);
+        if (_emptyLabel != null)
+            contentHeight += _emptyLabel.Height + _emptyLabel.Margin.Vertical;
+        var needsScrollBar = contentHeight > _list.Height;
+        var viewportWidth = _list.Width - (needsScrollBar ? SystemInformation.VerticalScrollBarWidth : 0);
+        var width = Math.Max(Ui.S(600), viewportWidth);
         foreach (var row in _rows)
             row.Width = width;
         if (_emptyLabel != null)
             _emptyLabel.Width = width;
+        // Updating child widths outside a layout pass leaves stale auto-scroll
+        // ranges when the window shrinks; re-run layout so the H bar clears.
+        _list.PerformLayout();
     }
 
     private void RefreshSessionStates()
@@ -457,7 +487,7 @@ public sealed class MainForm : Form
             }
 
             var active = _rows.Count(r => r.Active);
-            _summary.Text = $"Profiles: {_store.Config.Profiles.Count}   ·   Active: {active}";
+            _summary.Text = $"Profiles: {_store.Config.Profiles.Count}  ·  Active: {active}";
         }
         catch (Exception ex)
         {
@@ -718,13 +748,17 @@ public sealed class MainForm : Form
         _statusTitle.ForeColor = color;
         _statusDetails.Text = info.Details;
 
-        _fixButton.Text = info.Status switch
+        var actionText = info.Status switch
         {
             MultiSessionStatus.Ready => "Check",
-            MultiSessionStatus.ServiceStopped => "Start service",
+            MultiSessionStatus.ServiceStopped => "Start Service",
             MultiSessionStatus.UnsupportedBuild => "Update INI",
-            _ => "Enable multi-session"
+            _ => "Enable Multi-Session"
         };
+        _fixButton.Text = actionText;
+        var actionTextWidth = TextRenderer.MeasureText(actionText, _fixButton.Font, new Size(int.MaxValue, int.MaxValue),
+            TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
+        _fixButton.Width = Math.Max(Ui.S(140), actionTextWidth + Ui.S(24));
 
         _fixButton.Enabled = !_busy;
         _iniButton.Enabled = !_busy && info.Status != MultiSessionStatus.NotInstalled;
@@ -757,7 +791,7 @@ public sealed class MainForm : Form
             "RDP Wrapper 1.6.2 (stascorp/rdpwrap) will be downloaded and installed,\n" +
             "then the latest rdpwrap.ini will be applied.\n\n" +
             "The TermService service will restart - active RDP sessions will be disconnected.\n\nContinue?",
-            "Enable multi-session", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            "Enable Multi-Session", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
         if (answer != DialogResult.Yes) return;
 
         SetBusy(true);
@@ -866,9 +900,9 @@ public sealed class MainForm : Form
     private void ShowLog(bool visible)
     {
         _logVisible = visible;
-        _root.RowStyles[3].Height = visible ? 176 : 0;
+        _root.RowStyles[3].Height = visible ? Ui.S(160) : 0;
         _logPanel.Visible = visible;
-        _logButton.Text = visible ? "Hide log" : "Log";
+        _logButton.Text = visible ? "Hide Log" : "Log";
     }
 
     private void AppendLog(string text)

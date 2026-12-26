@@ -28,7 +28,7 @@ public static class Dpapi
     private static extern bool CryptProtectData(
         ref DataBlob dataIn,
         string? description,
-        ref DataBlob optionalEntropy,
+        IntPtr optionalEntropy,
         IntPtr reserved,
         IntPtr promptStruct,
         int flags,
@@ -38,7 +38,7 @@ public static class Dpapi
     private static extern bool CryptUnprotectData(
         ref DataBlob dataIn,
         IntPtr description,
-        ref DataBlob optionalEntropy,
+        IntPtr optionalEntropy,
         IntPtr reserved,
         IntPtr promptStruct,
         int flags,
@@ -50,27 +50,58 @@ public static class Dpapi
     public static byte[] Protect(byte[] plain)
     {
         if (plain.Length == 0) return Array.Empty<byte>();
-        return Transform(plain, protect: true);
+        return Transform(plain, protect: true, "RdpBotManager", Entropy);
     }
 
     public static byte[] Unprotect(byte[] cipher)
     {
         if (cipher.Length == 0) return Array.Empty<byte>();
-        return Transform(cipher, protect: false);
+        return Transform(cipher, protect: false, null, Entropy);
     }
 
-    private static byte[] Transform(byte[] input, bool protect)
+    /// <summary>
+    /// Encrypts a password for the <c>password 51:b:</c> value of an .rdp file.
+    /// mstsc uses Unicode plaintext and the DPAPI description "psw" with no
+    /// additional entropy; the blob is tied to the current Windows user.
+    /// </summary>
+    public static byte[] ProtectRdpPassword(string password)
+    {
+        if (string.IsNullOrEmpty(password)) return Array.Empty<byte>();
+        return Transform(Encoding.Unicode.GetBytes(password), protect: true, "psw", entropy: null);
+    }
+
+    /// <summary>Decrypts an RDP password blob (used by the self-test to verify the format).</summary>
+    public static string UnprotectRdpPassword(byte[] cipher)
+    {
+        if (cipher.Length == 0) return "";
+        return Encoding.Unicode.GetString(Transform(cipher, protect: false, null, entropy: null));
+    }
+
+    private static byte[] Transform(byte[] input, bool protect, string? description, byte[]? entropy)
     {
         var inHandle = GCHandle.Alloc(input, GCHandleType.Pinned);
-        var entropyHandle = GCHandle.Alloc(Entropy, GCHandleType.Pinned);
+        var entropyHandle = default(GCHandle);
+        var entropyPtr = IntPtr.Zero;
         try
         {
             var inBlob = new DataBlob { Size = input.Length, Data = inHandle.AddrOfPinnedObject() };
-            var entropyBlob = new DataBlob { Size = Entropy.Length, Data = entropyHandle.AddrOfPinnedObject() };
 
+            if (entropy is { Length: > 0 })
+            {
+                entropyHandle = GCHandle.Alloc(entropy, GCHandleType.Pinned);
+                var entropyBlob = new DataBlob
+                {
+                    Size = entropy.Length,
+                    Data = entropyHandle.AddrOfPinnedObject()
+                };
+                entropyPtr = Marshal.AllocHGlobal(Marshal.SizeOf<DataBlob>());
+                Marshal.StructureToPtr(entropyBlob, entropyPtr, false);
+            }
+
+            DataBlob outBlob;
             var ok = protect
-                ? CryptProtectData(ref inBlob, "RdpBotManager", ref entropyBlob, IntPtr.Zero, IntPtr.Zero, CryptProtectUiForbidden, out var outBlob)
-                : CryptUnprotectData(ref inBlob, IntPtr.Zero, ref entropyBlob, IntPtr.Zero, IntPtr.Zero, CryptProtectUiForbidden, out outBlob);
+                ? CryptProtectData(ref inBlob, description, entropyPtr, IntPtr.Zero, IntPtr.Zero, CryptProtectUiForbidden, out outBlob)
+                : CryptUnprotectData(ref inBlob, IntPtr.Zero, entropyPtr, IntPtr.Zero, IntPtr.Zero, CryptProtectUiForbidden, out outBlob);
 
             if (!ok)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
@@ -88,8 +119,9 @@ public static class Dpapi
         }
         finally
         {
+            if (entropyPtr != IntPtr.Zero) Marshal.FreeHGlobal(entropyPtr);
+            if (entropyHandle.IsAllocated) entropyHandle.Free();
             inHandle.Free();
-            entropyHandle.Free();
         }
     }
 }

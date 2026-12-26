@@ -4,31 +4,40 @@ using System.Drawing.Drawing2D;
 namespace RdpBotManager.UI;
 
 /// <summary>
-/// Apple-style dark theme (iOS / macOS colors) with rounded corners everywhere.
-/// No external libraries.
+/// Apple-inspired dark theme (macOS semantic surfaces, restrained accent, soft depth).
+/// Tokens follow the apple-design-skill reference: 10/14/pill radii, 4/8/12/16 spacing,
+/// one accent used for focus rings and the single prominent action per group.
 /// </summary>
 internal static class Theme
 {
-    public const int WindowRadius = 12;
+    public const int WindowRadius = 14;
+    public const int CardRadius = 14;
+    public const int ControlRadius = 10;
 
-    // ---- Surfaces (iOS dark) ----
+    // ---- Surfaces (macOS dark, semantic system grays) ----
     public static readonly Color Bg = Rgb(0x1C, 0x1C, 0x1E);            // window background
-    public static readonly Color Header = Rgb(0x21, 0x21, 0x24);        // custom title bar
+    public static readonly Color Header = Rgb(0x20, 0x20, 0x22);        // custom title bar
     public static readonly Color Surface = Rgb(0x2C, 0x2C, 0x2E);       // cards
-    public static readonly Color SurfaceAlt = Rgb(0x38, 0x38, 0x3C);    // buttons / fields
-    public static readonly Color SurfaceHover = Rgb(0x40, 0x40, 0x44);
-    public static readonly Color SurfaceDown = Rgb(0x26, 0x26, 0x29);
+    public static readonly Color SurfaceAlt = Rgb(0x38, 0x38, 0x3A);    // fields / secondary buttons
+    public static readonly Color SurfaceHover = Rgb(0x48, 0x48, 0x4A);
+    public static readonly Color SurfaceDown = Rgb(0x2A, 0x2A, 0x2D);
+    public static readonly Color RowHover = Rgb(0x34, 0x34, 0x37);
     public static readonly Color Border = Rgb(0x3A, 0x3A, 0x3C);
-    public static readonly Color BorderStrong = Rgb(0x4A, 0x4A, 0x4E);
+    public static readonly Color BorderStrong = Rgb(0x5A, 0x5A, 0x5E);
+    public static readonly Color Separator = Rgb(0x3A, 0x3A, 0x3C);
+    public static readonly Color FieldBorder = Rgb(0x48, 0x48, 0x4A);
 
     // ---- Text ----
     public static readonly Color Text = Rgb(0xF2, 0xF2, 0xF7);
-    public static readonly Color Muted = Rgb(0x9C, 0x9C, 0xA2);
+    public static readonly Color Muted = Rgb(0xA1, 0xA1, 0xA8);
 
-    // ---- Accents (iOS) ----
+    // ---- Accents ----
+    /// <summary>Focus rings and accents; not used as a fill behind small white text.</summary>
     public static readonly Color Accent = Rgb(0x0A, 0x84, 0xFF);
-    public static readonly Color AccentHover = Rgb(0x40, 0x9D, 0xFF);
-    public static readonly Color AccentDown = Rgb(0x00, 0x66, 0xE8);
+    /// <summary>Prominent button fill; white text reaches at least 4.5:1.</summary>
+    public static readonly Color AccentFill = Rgb(0x09, 0x74, 0xDF);
+    public static readonly Color AccentFillHover = Rgb(0x1B, 0x84, 0xEC);
+    public static readonly Color AccentFillDown = Rgb(0x07, 0x62, 0xBE);
     public static readonly Color Green = Rgb(0x30, 0xD1, 0x58);
     public static readonly Color Amber = Rgb(0xFF, 0xD6, 0x0A);
     public static readonly Color Red = Rgb(0xFF, 0x45, 0x3A);
@@ -44,14 +53,20 @@ internal static class Theme
     public static readonly Color TrackOff = Rgb(0x39, 0x39, 0x3D);
     public static readonly Color Knob = Rgb(0xFF, 0xFF, 0xFF);
 
-    // ---- Typography (prefer Segoe UI Variable on Win11, fall back to Segoe UI) ----
-    public static readonly Font H1 = PickFont(17f, FontStyle.Regular, "Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI");
-    public static readonly Font H2 = PickFont(10.5f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI Semibold", "Segoe UI");
-    public static readonly Font Body = PickFont(9.25f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI", "Segoe UI");
-    public static readonly Font Small = PickFont(8.5f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI", "Segoe UI");
-    public static readonly Font SmallBold = PickFont(8.5f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI Semibold", "Segoe UI");
-    public static readonly Font Mono = PickFont(8.5f, FontStyle.Regular, "Cascadia Mono", "Consolas");
-    public static readonly Font AvatarFont = PickFont(15f, FontStyle.Bold, "Segoe UI Variable Text", "Segoe UI Semibold", "Segoe UI");
+    // ---- Typography (Segoe UI Variable on Win11, Segoe UI fallback) ----
+    // Sizes are chosen in whole pixels at 100%: 20 / 15 / 13 / 12 / 11 px.
+    public static readonly Font H1 = PickFont(15f, FontStyle.Regular, "Segoe UI Semibold", "Segoe UI");
+    public static readonly Font H2 = PickFont(11.25f, FontStyle.Regular, "Segoe UI Semibold", "Segoe UI");
+    public static readonly Font Body = PickFont(9.75f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI");
+    public static readonly Font BodyStrong = PickFont(9.75f, FontStyle.Regular, "Segoe UI Semibold", "Segoe UI");
+    public static readonly Font ButtonFont = BodyStrong;
+    public static readonly Font Small = PickFont(9f, FontStyle.Regular, "Segoe UI Variable Text", "Segoe UI");
+    public static readonly Font SmallBold = PickFont(9f, FontStyle.Regular, "Segoe UI Semibold", "Segoe UI");
+    public static readonly Font Mono = PickFont(8.25f, FontStyle.Regular, "Cascadia Mono", "Consolas");
+    public static readonly Font AvatarFont = PickFont(11.25f, FontStyle.Regular, "Segoe UI Semibold", "Segoe UI");
+
+    /// <summary>Compact desktop control height (macOS push button / field).</summary>
+    public const int ControlHeight = 32;
 
     private static Color Rgb(int r, int g, int b) => Color.FromArgb(r, g, b);
 
@@ -64,13 +79,16 @@ internal static class Theme
         return false;
     }
 
-    private static Font PickFont(float size, FontStyle style, params string[] families)
+    private static Font PickFont(float points, FontStyle style, params string[] families)
     {
+        // Point sizes are converted to pixels. The UI is fixed at 100%, so text and
+        // custom-painted controls always share the same pixel metrics.
+        var pixelSize = points * 96f / 72f * Ui.Scale;
         foreach (var name in families)
         {
-            if (FamilyExists(name)) return new Font(name, size, style, GraphicsUnit.Point);
+            if (FamilyExists(name)) return new Font(name, pixelSize, style, GraphicsUnit.Pixel);
         }
-        return new Font(FontFamily.GenericSansSerif, size, style, GraphicsUnit.Point);
+        return new Font(FontFamily.GenericSansSerif, pixelSize, style, GraphicsUnit.Pixel);
     }
 
     /// <summary>Rounded rectangle path; radius is clamped to the smaller dimension.</summary>
@@ -109,14 +127,59 @@ internal static class Theme
             (int)Math.Round(a.B + (b.B - a.B) * t));
     }
 
-    public static RoundedButton Button(string text, bool primary = false, int width = 110, int height = 34)
+    public static Color WithAlpha(Color color, int alpha) =>
+        Color.FromArgb(Math.Clamp(alpha, 0, 255), color.R, color.G, color.B);
+
+    /// <summary>Fill of text fields and steppers for the current hover amount.</summary>
+    public static Color FieldFill(double hover) => Lerp(SurfaceAlt, SurfaceHover, hover * 0.42);
+
+    /// <summary>
+    /// Hover/focus border overlay for fields. The focus color fades in over 150 ms,
+    /// and the ring grows from a hairline to a crisp 1.5 px accent stroke.
+    /// </summary>
+    public static void DrawFieldChrome(Graphics g, RectangleF bounds, float radius, double hover, double focus)
+    {
+        if (bounds.Width < 2f || bounds.Height < 2f) return;
+        hover = Math.Clamp(hover, 0, 1);
+        focus = Math.Clamp(focus, 0, 1);
+
+        var color = Lerp(FieldBorder, BorderStrong, hover * 0.85);
+        color = Lerp(color, Accent, focus);
+        var width = 1f + 0.5f * (float)focus;
+        var inset = width / 2f;
+
+        var rect = new RectangleF(
+            bounds.X + inset,
+            bounds.Y + inset,
+            Math.Max(1f, bounds.Width - width),
+            Math.Max(1f, bounds.Height - width));
+        using var path = RoundedPath(rect, Math.Max(1f, radius - inset));
+        using var pen = new Pen(color, width);
+        g.DrawPath(pen, path);
+
+        if (focus > 0.02)
+        {
+            // Soft outer halo, clipped by the control bounds.
+            var haloInset = 0.5f;
+            var haloRect = new RectangleF(
+                bounds.X + haloInset,
+                bounds.Y + haloInset,
+                Math.Max(1f, bounds.Width - 1f),
+                Math.Max(1f, bounds.Height - 1f));
+            using var haloPath = RoundedPath(haloRect, Math.Max(1f, radius - haloInset));
+            using var halo = new Pen(WithAlpha(Accent, (int)Math.Round(70 * focus)), 2.4f);
+            g.DrawPath(halo, haloPath);
+        }
+    }
+
+    public static RoundedButton Button(string text, bool primary = false, int width = 96, int height = ControlHeight)
     {
         return new RoundedButton(text, primary)
         {
-            Width = width,
-            Height = height,
-            Font = primary ? SmallBold : Body,
-            Margin = new Padding(6, 0, 0, 0)
+            Width = Ui.S(width),
+            Height = Ui.S(height),
+            Font = ButtonFont,
+            Margin = Padding.Empty
         };
     }
 }

@@ -6,7 +6,7 @@ namespace RdpBotManager.Core;
 /// <summary>Generates an .rdp file for mstsc.exe.</summary>
 public static class RdpFileWriter
 {
-    public static string Write(BotProfile profile, AppSettings settings)
+    public static string Write(BotProfile profile, AppSettings settings, string? password = null)
     {
         AppPaths.EnsureCreated();
         var path = AppPaths.RdpFile(profile.Username);
@@ -20,7 +20,14 @@ public static class RdpFileWriter
         void Line(string value) => sb.Append(value).Append("\r\n");
 
         Line($"full address:s:{profile.Host}:{settings.Port}");
-        Line($"username:s:.\\{profile.Username}");
+        Line($"username:s:{CredentialStore.QualifiedUserName(profile.Username)}");
+        if (!string.IsNullOrEmpty(password))
+        {
+            // mstsc decrypts this DPAPI blob (Unicode password, description "psw",
+            // no extra entropy) with the current user's key and signs in without a prompt.
+            var blob = Dpapi.ProtectRdpPassword(password);
+            Line($"password 51:b:{Convert.ToHexString(blob)}");
+        }
         Line("screen mode id:i:1");
         Line($"desktopwidth:i:{width}");
         Line($"desktopheight:i:{height}");

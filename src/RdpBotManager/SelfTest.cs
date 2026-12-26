@@ -86,17 +86,40 @@ internal static class SelfTest
             Check("config migration is idempotent", () => !ConfigMigrations.Apply(customConfig));
 
             var profile = new BotProfile { Username = "SelfTestBot", DisplayName = "SelfTest", Host = "127.0.0.2" };
+            var qualifiedUser = CredentialStore.QualifiedUserName(profile.Username);
             var standardSettings = new AppSettings { LowResourceMode = false, Width = 1280, Height = 720 };
             var standardPath = RdpFileWriter.Write(profile, standardSettings);
             Check("standard .rdp generation", () =>
             {
                 var text = File.ReadAllText(standardPath);
                 return text.Contains("full address:s:127.0.0.2:3389") &&
+                       text.Contains($"username:s:{qualifiedUser}") &&
+                       !text.Contains("password 51:b:") &&
                        text.Contains("desktopwidth:i:1280") &&
                        text.Contains("session bpp:i:32") &&
                        text.Contains("drivestoredirect:s:D:\\;");
             });
             try { File.Delete(standardPath); } catch { }
+
+            var rdpPassword = "SelfTest!Pa55";
+            var rdpBlob = Dpapi.ProtectRdpPassword(rdpPassword);
+            Check("RDP password DPAPI blob round-trips", () =>
+                rdpBlob.Length > 0 && Dpapi.UnprotectRdpPassword(rdpBlob) == rdpPassword);
+
+            var autoLoginPath = RdpFileWriter.Write(profile, standardSettings, rdpPassword);
+            Check("saved password embedded in .rdp for auto-login", () =>
+            {
+                var text = File.ReadAllText(autoLoginPath);
+                var line = text.Split('\n')
+                    .Select(l => l.Trim())
+                    .FirstOrDefault(l => l.StartsWith("password 51:b:", StringComparison.Ordinal));
+                if (line == null) return false;
+                var hex = line["password 51:b:".Length..];
+                return hex.Length > 0 &&
+                       hex == hex.ToUpperInvariant() &&
+                       Dpapi.UnprotectRdpPassword(Convert.FromHexString(hex)) == rdpPassword;
+            });
+            try { File.Delete(autoLoginPath); } catch { }
 
             var lowSettings = new AppSettings
             {
